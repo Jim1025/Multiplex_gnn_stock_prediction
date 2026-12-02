@@ -69,7 +69,8 @@ def _load(name: str) -> dict:
 
 
 def _finish(fig, ax, path, title, note=None):
-    ax.set_title(title, loc="left", fontsize=15, fontweight="bold")
+    if title:
+        ax.set_title(title, loc="left", fontsize=15, fontweight="bold")
     ax.spines[["top", "right"]].set_visible(False)
     ax.grid(axis="y", color="#e5e7eb")
     ax.set_axisbelow(True)
@@ -243,47 +244,70 @@ def info_source(out):
     # MEIG 原生是跨市場架構，拿掉任一市場等於改它的架構，所以只有台股 + 美股。
     # [24] 三種來源都是原文做過的設定：只用台股 = §5.2.2 同市場對照、只用美股 = 主設定（主表）、
     # 台股 + 美股 = Appendix E（proposal_1209 §1.3）。
+    # 2026-12-02：上方加時間軸（每種輸入看得到哪裡），並加一欄「美股舊一天」（議題 3 落後 2 天的實測值：
+    # MAGNET、MEIG 保留台股輸入只把美股往前移一天（§2、§8）；[24] 是原文 §5.4 的落後版，只用美股）。
+    # 重點：決定價值的是資訊比台股收盤新，不是哪個市場。
     v = _load("eval_bipartite_variants.json")
     lasso, mag = v["models"]["LASSO"]["ic"], v["magnet"]
     uso = _load("eval_us_only.json")["arms"]["MAGNET (US only)"]
-    meig = _load("eval_meig_10seeds.json")["settings"]["fold1"]
-    srcs = ["TW only", "US only", "TW + US"]
+    mgs = _load("eval_meig_10seeds.json")["settings"]
+    lag = _load("eval_input_lag.json")["methods"]["MAGNET"]["2"]
+    srcs = ["TW only", "US, one day\nolder", "US only", "TW + US"]
     nan = float("nan")
-    # (來源, 槽位) -> (方法, IC, 種子 SD)；None = 不存在，附上說明
     cell = {
-        ("TW only", 0): ("MAGNET-single market", mag["tw50_smktSA"]["ic"], mag["tw50_smktSA"]["ic_sd"]),
-        ("US only", 0): ("MAGNET", uso["ic"], uso["ic_sd"]),
-        ("TW + US", 0): ("MAGNET", mag["tw50_rgcnSA"]["ic"], mag["tw50_rgcnSA"]["ic_sd"]),
-        ("TW only", 1): (LASSO, lasso["tw"], nan),
-        ("US only", 1): (LASSO, lasso["us"], nan),
-        ("TW + US", 1): (LASSO, lasso["both"], nan),
-        ("TW only", 2): None,
-        ("US only", 2): None,
-        ("TW + US", 2): ("MEIG [1]", meig["ic"], meig["ic_sd"]),
+        (0, 0): ("MAGNET-single market", mag["tw50_smktSA"]["ic"]),
+        (1, 0): ("MAGNET", lag["ic"]),
+        (2, 0): ("MAGNET", uso["ic"]),
+        (3, 0): ("MAGNET", mag["tw50_rgcnSA"]["ic"]),
+        (0, 1): (LASSO, lasso["tw"]), (1, 1): (LASSO, lasso["lag2"]),
+        (2, 1): (LASSO, lasso["us"]), (3, 1): (LASSO, lasso["both"]),
+        (0, 2): None, (1, 2): ("MEIG [1]", mgs["lag2"]["ic"]), (2, 2): None,
+        (3, 2): ("MEIG [1]", mgs["fold1"]["ic"]),
     }
-    missing = {2: "n/a"}
-    fig, ax = plt.subplots(figsize=(10, 5))
+    fig, (tl, ax) = plt.subplots(2, 1, figsize=(10, 6.6), gridspec_kw=dict(height_ratios=(1.15, 3.2)))
+    # ── 時間軸（台北時間）
+    xs = {"c0": 0.0, "uo": 3.0, "uc": 5.0, "o": 7.0, "c1": 9.0}
+    tl.set_xlim(-2.6, 9.6); tl.set_ylim(-1.25, 1.55); tl.axis("off")
+    tl.plot([-2.4, 9.4], [0, 0], color="#374151", lw=1.2)
+    for k, lab in (("c0", "13:30\nTW close (t−1)"), ("uo", "21:30\nUS open"), ("uc", "04:00\nUS close"),
+                   ("o", "09:00\nTW open"), ("c1", "13:30\nTW close (t)")):
+        tl.plot([xs[k]] * 2, [-0.12, 0.12], color="#374151", lw=1.2)
+        tl.text(xs[k], -0.25, lab, ha="center", va="top", fontsize=10)
+    tl.annotate("", xy=(xs["c1"], 0.95), xytext=(xs["c0"], 0.95),
+                arrowprops=dict(arrowstyle="<->", color="#111827", lw=1.2))
+    tl.text((xs["c0"] + xs["c1"]) / 2, 1.02, "Return to predict", ha="center", va="bottom", fontsize=10)
+    for x0, x1, y, col, lab in ((-2.4, xs["c0"], 0.42, STYLE["MAGNET-single market"]["color"], "TW info: priced at t−1 close"),
+                                (-2.4, -1.0, 0.18, "#9ca3af", "older US"),
+                                (xs["uo"], xs["uc"], 0.42, STYLE[LASSO]["color"], "Last US session: newer")):
+        tl.plot([x0, x1], [y, y], color=col, lw=5, solid_capstyle="butt")
+        if y > 0.3:
+            tl.text((x0 + x1) / 2, y + 0.1, lab, ha="center", va="bottom", fontsize=9, color=col)
+        else:
+            tl.text(x1 + 0.1, y, lab, ha="left", va="center", fontsize=9, color=col)
+    tl.set_title("Effect of information source", loc="left", fontsize=15, fontweight="bold")
+    # ── 長條
     w = 0.26
-    for i, s in enumerate(srcs):
+    for i in range(len(srcs)):
         for slot in range(3):
             x = i + (slot - 1) * w
-            c = cell[(s, slot)]
+            c = cell[(i, slot)]
             if c is None:
-                ax.text(x, 0.003, missing[slot], ha="center", va="bottom", fontsize=9, color="#9ca3af")
+                ax.text(x, 0.003, "n/a", ha="center", va="bottom", fontsize=9, color="#9ca3af")
                 continue
-            m, val, sd = c
+            m, val = c
             ax.bar(x, val, w * 0.9, color=STYLE[m]["color"], edgecolor=STYLE[m]["color"])
-            ax.text(x, max(val, 0) + 0.003, f"{val:.3f}",
-                    ha="center", va="bottom", fontsize=10)
+            ax.text(x, max(val, 0) + 0.003, f"{val:.3f}".replace("-", "−"), ha="center", va="bottom", fontsize=10)
+    ax.axhline(0, color="#374151", lw=0.8)
     ax.set_xticks(range(len(srcs)), srcs)
     ax.set_xlim(-0.5, len(srcs) - 0.5)
-    ax.set_xlabel("Predictors: which market's information is used")
+    ax.set_ylim(-0.025, 0.13)
+    ax.set_xlabel("Predictors: which information is used")
     ax.set_ylabel("Test IC (fold 1)")
     _method_legend(ax, loc="upper left")
-    _finish(fig, ax, out / "eval_plan_info_source", "Effect of information source",
-            note="[24] uses the source settings of its own paper: TW only = same-market baseline (Sec. 5.2.2), "
-                 "US only = main setting,\nTW + US = Appendix E. MAGNET with US only drops the TW representation "
-                 "before fusion (10 seeds). MEIG is cross-market by design.")
+    _finish(fig, ax, out / "eval_plan_info_source", None,
+            note="[24]: TW only = same-market baseline (Sec. 5.2.2), US only = main setting, TW + US = App. E, older US = Sec. 5.4 "
+                 "(US only).\nMAGNET and MEIG with older US keep the TW input and shift only the US input. "
+                 "MAGNET US only drops the TW representation before fusion.\nUS close is 05:00 in winter. Seed means (10 seeds).")
 
 
 # ---------------------------------------------------------------- 議題 3：資訊時效
