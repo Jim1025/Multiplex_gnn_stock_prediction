@@ -1,4 +1,5 @@
-"""Redraw magnet_flow_v7.svg: bigger bold text, less whitespace, no overlaps.
+"""Redraw the MAGNET concept figure (v7 layout; v9 adds phase tags and the deck's path names).
+Redraw magnet_flow_v7.svg: bigger bold text, less whitespace, no overlaps.
 Heatmap PNGs are reused from the original file."""
 import re, sys
 from pathlib import Path
@@ -7,6 +8,10 @@ SRC = Path(sys.argv[1]); OUT = Path(sys.argv[2])
 imgs = list(dict.fromkeys(re.findall(r'href="(data:image/png;base64,[^"]+)"', SRC.read_text())))
 assert len(imgs) == 3
 US_IMG, TW_IMG, B_IMG = imgs
+US_EDGES, US_DATE = 802, "2025-04-10"
+if len(sys.argv) > 3:                 # optional: replace the US correlation heatmap (base64 PNG file)
+    US_IMG = "data:image/png;base64," + Path(sys.argv[3]).read_text().strip()
+    US_EDGES, US_DATE = int(sys.argv[4]), sys.argv[5]   # edge count and date of that graph
 
 INK, MUTED, ARROW = "#1f2933", "#5b6672", "#7d8a99"
 NEW = dict(fill="#fbe4a8", stroke="#b45309", sw=1.8)
@@ -49,6 +54,7 @@ def cyl(cx, cy, label, sub):
     text(cx, cy + 28, sub, T_SUB)
 
 W, H = 1980, 730
+DY = 40                                # room for the phase tags
 FT, FB = 58, 668                       # frame top / bottom
 US_Y, TW_Y, BH = 160, 548, 72          # encoder rows (box top), box height
 uc, tc_ = US_Y + BH / 2, TW_Y + BH / 2
@@ -91,7 +97,7 @@ def graph_note(y_img, img, title, l1, l2):
     text(gx + 78, y_img + 18, title, T_SEC, INK, "start", True)
     text(gx + 78, y_img + 38, l1, T_SUB, anchor="start")
     text(gx + 78, y_img + 57, l2, T_SUB, anchor="start")
-graph_note(US_Y - 88, US_IMG, "US correlation graph", "802 directed edges", "rebuilt every day")
+graph_note(US_Y - 88, US_IMG, "US correlation graph", f"{US_EDGES} directed edges", "rebuilt every day")
 path(f"M{gx+32},{US_Y-22} L{gx+32},{US_Y-8}")
 graph_note(TW_Y - 88, TW_IMG, "TW industry groups", "260 directed edges", "same industry, fixed")
 path(f"M{gx+32},{TW_Y-22} L{gx+32},{TW_Y-8}")
@@ -134,7 +140,7 @@ tx = 490
 for i, s in enumerate(["7 TW stocks have a US listing", "of the same company"]):
     text(tx, CY + 36 + i * 19, s, T_SUB, anchor="start")
 for i, s in enumerate(["the other 43 have none —", "they reach the US side only through",
-                       "the market factor and residual at right"]):
+                       "the common factor and residual at right"]):
     text(tx, CY + 90 + i * 19, s, T_SUB, anchor="start")
 
 # ---------------- Phase 2 ----------------
@@ -153,11 +159,11 @@ SPL = 216
 box(bx, SPL, bw, 58, "Split the US state", ["a cross-sectional mean, and what remains of each stock"], NEW, "#7c3f06", "#7c4a09")
 text(ix, SPL + 84, "macro — the shared market state", T_NOTE + 0.5, INK, "start", True, True)
 MF = SPL + 92
-box(ix, MF, iw, 54, "US market factor", ["the mean, with one learnable exposure per stock"], NEW, "#7c3f06", "#7c4a09")
+box(ix, MF, iw, 54, "Common factor", ["the US mean, with one learnable exposure per stock"], NEW, "#7c3f06", "#7c4a09")
 text(ix, MF + 74, "micro — which US stock it is", T_NOTE + 0.5, INK, "start", True, True)
 AD = MF + 80; RS = AD + 60
-box(ix, AD, iw, 54, "ADR partner", ["the 7 paired stocks copy their US twin, one weight each"])
-box(ix, RS, iw, 54, "Residual structure", ["each US stock after its market factor is removed"])
+box(ix, AD, iw, 54, "ADR identity", ["the 7 paired stocks read their US listing, one weight each"])
+box(ix, RS, iw, 54, "Residual coupling", ["each US stock after the common factor is removed"])
 lx, lx2, rx = P2L + 20, P2L + 40, ix + iw + 22
 path(f"M{mid},{SPL+58} L{mid},{SPL+64} L{lx},{SPL+64} L{lx},{AD+27}", False)
 path(f"M{lx},{MF+27} L{ix-2},{MF+27}")
@@ -188,10 +194,10 @@ PH = 124
 box(P3L + 18, PH, pw - 12, 76, "Prediction head", ["32 to 64 to 1, one ReLU"], stack=True)
 path(f"M{c3-6},{PH+78} L{c3-6},{PH+120}")
 PR = PH + 122
-box(P3L + 18, PR, pw, 110, "Predicted return", ["one number per TW stock, day t+1", "ranked across the 50 stocks"])
+box(P3L + 18, PR, pw, 110, "Predicted return", ["one number per TW stock, day t", "ranked across the 50 stocks"])
 path(f"M{c3},{PR+112} L{c3},{PR+152}")
 TO = PR + 154
-box(P3L + 18, TO, pw, 110, "Training objective", ["squared error, ranking loss,", "variance floor"], BLUE)
+box(P3L + 18, TO, pw, 110, "Training objective", ["squared error, ranking loss,", "variance term"], BLUE)
 text(c3, TO + 150, "AdamW, walk-forward split, never shuffled", T_NOTE + 0.5, italic=True)
 text(c3, TO + 172, "model chosen on validation IC", T_NOTE + 0.5, italic=True)
 path(f"M{bx+bw+2},{GF+40} L{P3L-10},{GF+40} L{P3L-10},{PH+38} L{P3L+16},{PH+38}")
@@ -200,14 +206,22 @@ path(f"M{bx+bw+2},{GF+40} L{P3L-10},{GF+40} L{P3L-10},{PH+38} L{P3L+16},{PH+38}"
 fy = FB + 24
 text(20, fy, "9 technical indicators computed, only log return fed to the model", T_NOTE, anchor="start", italic=True)
 text(20, fy + 19, "US edge drawn iff |correlation| > 0.3, 60-day window ending at t-1", T_NOTE, anchor="start", italic=True)
-rect(P2L, fy - 11, 18, 12, "#fbe4a8", "#b45309", 1.4, 0)
-text(P2L + 26, fy, "new in this version", T_NOTE, anchor="start")
-text(P2L, fy + 19, "heatmaps are real data — US graph from 2025-04-10, TW industry groups, trained coupling weights",
+text(P2L, fy, f"heatmaps are real data — US graph for {US_DATE}, TW industry groups, trained coupling weights",
      T_NOTE, anchor="start", italic=True)
 
-head = (f'<svg viewBox="0 0 {W} {H}" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+# ---------------- phase tags (what each phase does) ----------------
+o.insert(0, f'<g transform="translate(0,{DY})">')
+o.append('</g>')
+for x, label, fill, stroke, tc in ((P1L, "Encode both markets", "#dcefe0", "#2f7d4f", "#1d5233"),
+                                   (P2L, "Route US info to each TW stock", "#fbe4a8", "#b45309", "#7c3f06"),
+                                   (P3L, "Predict next-day returns", "#d7e5f7", "#5b7fa6", "#173d61")):
+    w = round(len(label) * 9.4 + 28)
+    o.append(f'<rect x="{x}" y="8" width="{w}" height="32" rx="16" fill="{fill}" stroke="{stroke}" stroke-width="1.8"/>')
+    text(x + w / 2, 30, label, 16, tc, bold=True)
+
+head = (f'<svg viewBox="0 0 {W} {H + DY}" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
         f'font-family="\'Helvetica Neue\', Arial, sans-serif">\n'
         f'<defs><marker id="tri" markerWidth="9" markerHeight="9" refX="6.5" refY="3" orient="auto">'
         f'<path d="M0,0 L6.5,3 L0,6 Z" fill="{ARROW}"/></marker></defs>\n'
-        f'<rect width="{W}" height="{H}" fill="#ffffff"/>\n')
+        f'<rect width="{W}" height="{H + DY}" fill="#ffffff"/>\n')
 OUT.write_text(head + "\n".join(o) + "\n</svg>\n")
