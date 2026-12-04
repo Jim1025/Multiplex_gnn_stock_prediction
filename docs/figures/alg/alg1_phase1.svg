@@ -2,7 +2,7 @@
   <rect width="650" height="541" fill="#ffffff"/>
   <line x1="20" y1="18" x2="630" y2="18" stroke="#000" stroke-width="2"/>
   <text x="24" y="44" font-size="17" font-weight="bold">Algorithm 1</text>
-  <text x="140" y="44" font-size="17">Phase 1 — Dual-market Encoding</text>
+  <text x="140" y="44" font-size="17">Overall SLE process</text>
   <line x1="20" y1="56" x2="630" y2="56" stroke="#000" stroke-width="1"/>
   <text x="24" y="84" font-size="15" font-weight="bold">Input:</text>
   <text x="98" y="84" font-size="15" font-style="italic">US features X<tspan baseline-shift="sub" font-size="10">1</tspan> ∈ R<tspan baseline-shift="super" font-size="10">n₁×T×F</tspan>,  TW features X<tspan baseline-shift="sub" font-size="10">2</tspan> ∈ R<tspan baseline-shift="super" font-size="10">n₂×T×F</tspan>  <tspan font-style="normal">(T = 1, F = 1: log return)</tspan></text>

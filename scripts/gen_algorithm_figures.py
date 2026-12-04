@@ -1,9 +1,9 @@
 """
 gen_algorithm_figures.py — 方法章節的三張演算法圖（英文，對應現行主結果 SA）
 
-    docs/figures/alg/alg1_phase1.svg   Algorithm 1  Phase 1 — Dual-market Encoding
-    docs/figures/alg/alg2_phase2.svg   Algorithm 2  Phase 2 — Factor-exposure Coupling & Gated Fusion
-    docs/figures/alg/alg3_phase3.svg   Algorithm 3  Phase 3 — Rank-oriented Prediction & Training
+    docs/figures/alg/alg1_phase1.svg   Algorithm 1  Overall SLE process
+    docs/figures/alg/alg2_phase2.svg   Algorithm 2  Overall FEC process
+    docs/figures/alg/alg3_phase3.svg   Algorithm 3  Overall CRP process
 
 2026-11-20 依現行設計重畫（取代 2026-08 手寫的「兩級邊」版本）。內容逐項對過程式：
     Phase 1   src/models/encoders.py（BN_F、SharedLSTM、GATEncoder、TypeProjection）、
@@ -131,7 +131,7 @@ def algorithm(path: Path, number: int, title: str, inputs: list[str], outputs: l
 
 def phase1(out: Path) -> None:
     algorithm(
-        out / "alg1_phase1.svg", 1, "Phase 1 — Dual-market Encoding",
+        out / "alg1_phase1.svg", 1, "Overall SLE process",
         inputs=[
             "US features X₁ ∈ R^{n₁×T×F},  TW features X₂ ∈ R^{n₂×T×F}  `(T = 1, F = 1: log return)`",
             "US graph A₁(t) = (E₁, ω₁):  |ρ_{ik}| > τ over the T_{ρ} days up to t − 1",
@@ -159,7 +159,7 @@ def phase1(out: Path) -> None:
 
 def phase2(out: Path) -> None:
     algorithm(
-        out / "alg2_phase2.svg", 2, "Phase 2 — Factor-exposure Coupling & Gated Fusion",
+        out / "alg2_phase2.svg", 2, "Overall FEC process",
         inputs=[
             "Latent states h₁ ∈ R^{n₁×d′},  h₂ ∈ R^{n₂×d′}",
             "Pairing p(·)  `(7 ADR pairs)`;  mask M ∈ {0,1}^{n₁×n₂},  M_{ij} = 0 iff i = p(j)",
@@ -188,7 +188,7 @@ def phase2(out: Path) -> None:
 
 def phase3(out: Path) -> None:
     algorithm(
-        out / "alg3_phase3.svg", 3, "Phase 3 — Cross-sectional return scoring",
+        out / "alg3_phase3.svg", 3, "Overall CRP process",
         inputs=[
             "Training days D_{tr}, validation days D_{va}  `(walk-forward, no shuffle)`",
             "Params θ;  loss weights w_{r} = 1, w_{v} = 0.1;  patience P = 15;  E_{max} = 100",
