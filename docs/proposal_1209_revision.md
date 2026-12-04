@@ -1697,6 +1697,18 @@ caffeinate -i -m -s .venv/bin/python scripts/run_meig_seeds_queue.py --workers 2
     使用者選擇先不替換原檔，新版另存為 `fintech_research/proposal_1209_issues345.pptx`（由原檔 2026-11-25 12:35 的版本建出）。
     - 第 23、26 頁換新圖，並補上 PNG 備援。原檔的評估圖只嵌 SVG，沒有 PNG 備援，所以轉出的 PDF 顯示不出圖；第 22、25 頁仍是這樣。
     - 第 24 頁的圖沒有動。備註欄（教授意見）沒有動。
+  - 2026-12-02，議題 2（資訊來源，第 25 頁），把教授第 4、5 點合成同一個論點「決定價值的是資訊比台股收盤新，不是哪個市場」：
+    - 圖 `eval_plan_info_source`：
+      - 上方加台北時間的時間軸：13:30 台股收盤 → 21:30 美股開盤 → 04:00 美股收盤 → 09:00 台股開盤 → 13:30 收盤，
+        標出要預測的報酬與各輸入的資訊截止點。
+      - 長條多一欄「US, one day older」：MAGNET 0.027、[24] −0.012、MEIG 0.005，取自議題 3 落後 2 天的實測（§1.4、§2、§8）。
+        MAGNET、MEIG 保留台股輸入、只移美股；[24] 是原文 §5.4 的落後版，只用美股。兩者口徑不同，圖註已寫明。
+    - 文字：
+      - 副標改成「What matters is fresh information, not which market」。
+      - 數字改成四欄（只用台股 / 美股舊一天 / 只用美股 / 台股 + 美股）。
+      - 加一句「Older US ≈ TW only: freshness, not market」。
+      - 依教授 11-25 意見拿掉這頁的 p 值與 Holm。
+    - 補上 PNG 備援。存回 `proposal_1209_issues345.pptx`；原檔 `proposal_1209.pptx` 仍未替換。
 
 ```bash
 .venv/bin/python -I scripts/check_linkage_state.py --report
