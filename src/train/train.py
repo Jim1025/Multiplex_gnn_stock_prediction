@@ -66,6 +66,22 @@ INDEX_COLS = [
 ]
 
 
+
+class _NoMlflow:
+    """MLflow 關閉時的替身：所有呼叫都不做事；start_run 回傳帶 run_id=None、start_time 的物件。"""
+    class _Run:
+        def __init__(self):
+            import time
+            self.info = type("Info", (), {"run_id": None, "start_time": int(time.time() * 1000)})()
+        def __enter__(self):
+            return self
+        def __exit__(self, *a):
+            return False
+    def start_run(self, *a, **k):
+        return self._Run()
+    def __getattr__(self, name):
+        return lambda *a, **k: None
+
 def _make_run_slug(start_time_ms: int, tag: str, runs_root: Path) -> str:
     """{YYYYMMDD}_{HHMM}_{tag}[_${n}]，避開 runs_root 已存在的目錄名。"""
     dt = datetime.fromtimestamp(start_time_ms / 1000.0)
@@ -649,10 +665,12 @@ def train(
     print(f"[early-stop] monitor = val/{es_metric}  (NaN 時 fallback val/IC){smooth_note}")
 
     # ── MLflow setup ──────────────────────────────────────────────
-    mlflow.set_tracking_uri(mf_cfg.get("tracking_uri", "file:./mlruns"))
-    mlflow.set_experiment(mf_cfg.get("experiment_name", "MAGNET_M4_baseline"))
+    # 預設關閉（2026-12-04）：runs/ 已存所有結果，mlruns/ 只是重複的紀錄。要開請設 mlflow.enabled: true
+    ml = mlflow if mf_cfg.get("enabled", False) else _NoMlflow()
+    ml.set_tracking_uri(mf_cfg.get("tracking_uri", "file:./mlruns"))
+    ml.set_experiment(mf_cfg.get("experiment_name", "MAGNET_M4_baseline"))
 
-    with mlflow.start_run(run_name=tag) as run:
+    with ml.start_run(run_name=tag) as run:
         run_id = run.info.run_id
 
         # ── 建立友善 slug + run 資料夾 ───────────────────────────
@@ -664,7 +682,7 @@ def train(
         (run_dir / "figures").mkdir(parents=True, exist_ok=True)
 
         # MLflow 端設 tag，方便反向查找
-        mlflow.set_tag("magnet.slug", slug)
+        ml.set_tag("magnet.slug", slug)
 
         print(f"[mlflow] run_id={run_id}")
         print(f"[runs]   slug={slug}  →  {run_dir}/")
@@ -684,9 +702,9 @@ def train(
         params_flat["training.max_epochs"] = max_epochs
         params_flat["tag"] = tag
         # mlflow 限制 value 長度，整批 log
-        mlflow.log_params({k: str(v) for k, v in params_flat.items()})
+        ml.log_params({k: str(v) for k, v in params_flat.items()})
         if tw_lag_info is not None:
-            mlflow.log_params({f"tw_lag.fit.{k}": str(v) for k, v in tw_lag_info.items()})
+            ml.log_params({f"tw_lag.fit.{k}": str(v) for k, v in tw_lag_info.items()})
 
         # ── 訓練迴圈 ───────────────────────────────────────────────
         best_monitor  = -float("inf")   # monitor 值（依 es_metric 為 IC 或 ICIR；smooth_w>1 時為其移動平均）
@@ -710,7 +728,7 @@ def train(
             val_icir = val_stats["ICIR"]
 
             # MLflow log
-            mlflow.log_metrics({
+            ml.log_metrics({
                 "train/loss_total":    train_stats["loss_total"],
                 "train/loss_mse":      train_stats["loss_mse"],
                 "train/loss_rank":     train_stats["loss_rank"],
@@ -817,7 +835,7 @@ def train(
             )
 
         # log test metrics
-        mlflow.log_metrics({
+        ml.log_metrics({
             "test/IC":       test_stats["IC"],
             "test/RankIC":   test_stats["RankIC"],
             "test/ICIR":     test_stats["ICIR"] if not np.isnan(test_stats["ICIR"]) else 0.0,
@@ -832,7 +850,7 @@ def train(
         })
 
         if "Sharpe" in test_stats:
-            mlflow.log_metrics({
+            ml.log_metrics({
                 "test/Sharpe":         test_stats["Sharpe"],
                 "test/mean_daily_pnl": test_stats["mean_daily_pnl"],
                 "test/std_daily_pnl":  test_stats["std_daily_pnl"],
@@ -849,12 +867,12 @@ def train(
         val_pred_dump.to_csv(val_pred_path, index=False)
 
         if bool(mf_cfg.get("log_artifacts", True)):
-            mlflow.log_artifact(str(test_pred_path), artifact_path="predictions")
-            mlflow.log_artifact(str(val_pred_path),  artifact_path="predictions")
+            ml.log_artifact(str(test_pred_path), artifact_path="predictions")
+            ml.log_artifact(str(val_pred_path),  artifact_path="predictions")
             if best_ckpt_path.exists():
-                mlflow.log_artifact(str(best_ckpt_path), artifact_path="checkpoints")
-            mlflow.log_artifact(str(final_ckpt_path), artifact_path="checkpoints")
-            mlflow.log_artifact(str(run_dir / "config_snapshot.yaml"))
+                ml.log_artifact(str(best_ckpt_path), artifact_path="checkpoints")
+            ml.log_artifact(str(final_ckpt_path), artifact_path="checkpoints")
+            ml.log_artifact(str(run_dir / "config_snapshot.yaml"))
 
         # ── 自我驗證：best.pt 必須重現剛剛記下的 test IC ──────────
         # 這是 2026-08-16 之前那批 run 壞掉的地方——metric 在 MPS 上算，
