@@ -102,7 +102,7 @@ ax.text(tx - 0.08, Z_F + 0.2, "US closes\nbefore TW opens", ha="right", va="cent
 
 h = [plt.Line2D([], [], color=GRAY, lw=1.1, label="Intra-layer edge"),
      plt.Line2D([], [], color=GREEN, lw=1.8, ls=(0, (5, 3)), label=r"ADR identity ($\alpha_j$)"),
-     plt.Line2D([], [], color=BLUE, lw=0.9, label=r"Market factor ($\gamma_j$)"),
+     plt.Line2D([], [], color=BLUE, lw=0.9, label=r"Common factor ($\gamma_j$)"),
      plt.Line2D([], [], color=PURPLE, lw=1.8, ls=(0, (1, 2)), label=r"Residual coupling ($B_{ij}$)")]
 ax.legend(handles=h, loc="lower center", bbox_to_anchor=(0.5, -0.1), ncol=2, frameon=False, fontsize=9.5)
 ax.set_xlim(-1.6, 3.5); ax.set_ylim(-0.35, 2.75); ax.set_aspect("equal"); ax.axis("off")
