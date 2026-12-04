@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 INK, MUTED, FAINT = "#1f2933", "#5b6672", "#d5dae1"
 US, US_L = "#2f7d4f", "#b9dcc2"
 TW, TW_L = "#c2601f", "#f6cfb3"
-C1, C2, C3 = "#2f7d4f", "#b45309", "#6d5bb0"   # ① ADR identity、② common factor、③ residual coupling
+C1, C2, C3 = "#2f7d4f", "#b45309", "#6d5bb0"   # 顏色：ADR identity 綠、common factor 褐、residual 紫；編號依簡報（先 macro）：① common factor、② ADR identity、③ residual
 PANEL = [("#fbe3e4", "#ef9a9f"), ("#fff3d1", "#f2c75c"), ("#e4f2e2", "#93cc8d")]   # 學長姐的粉、黃、綠
 EN = {"2330": "TSMC", "2882": "Cathay Financial", "1301": "Formosa Plastics", "3711": "ASE", "2303": "UMC",
       "3008": "Largan", "6505": "Formosa Petrochem", "1402": "Far Eastern NC", "2408": "Nanya Tech"}
@@ -134,9 +134,9 @@ def concept(D, out: Path) -> None:
     b.text(*hb, r"$\bar h_1$", ha="center", va="center", fontsize=13, color=C2, zorder=4)
     hh = (0.45, 0.34)
     arrow(b, (0.40, 0.67), hh, color=C1, lw=2.6)
-    b.text(0.435, 0.53, "① α", ha="left", fontsize=12, color=C1, fontweight="bold")
+    b.text(0.435, 0.53, "② α", ha="left", fontsize=12, color=C1, fontweight="bold")
     arrow(b, (hb[0] + 0.05, hb[1] - 0.02), hh, color=C2, lw=2.6)
-    b.text(0.20, 0.37, "② γ", ha="left", fontsize=12, color=C2, fontweight="bold")
+    b.text(0.20, 0.37, "① γ", ha="left", fontsize=12, color=C2, fontweight="bold")
     for x in (0.62, 0.80):
         arrow(b, (x, 0.67), hh, color=C3, lw=1.8, ls=(0, (2, 2)), ms=10)
     b.text(0.68, 0.48, "③ B", ha="left", fontsize=12, color=C3, fontweight="bold")
@@ -238,17 +238,17 @@ def phase2(D, out: Path, tag: str) -> None:
         r = tw[c]
         y0 = -k * gap
         pts = [(0.0, 0.0)]
-        for key in ("t1", "t2", "t3"):
+        for key in ("t2", "t1", "t3"):            # 先 common factor（沿 h̄₁），再 ADR，再 residual
             par, orth = r["par"][key]
             pts.append((pts[-1][0] + par, pts[-1][1] + orth))
         ax.plot([0, 10], [y0, y0], color=FAINT, lw=0.9, zorder=0)
-        for i, (key, col) in enumerate((("t1", C1), ("t2", C2), ("t3", C3))):
+        for i, (key, col) in enumerate((("t2", C2), ("t1", C1), ("t3", C3))):
             if r[f"{key}_norm"] > 1e-6:
                 ax.add_patch(FancyArrowPatch((pts[i][0], y0 + pts[i][1]), (pts[i + 1][0], y0 + pts[i + 1][1]),
                                              arrowstyle="-|>", mutation_scale=15, color=col, lw=3, zorder=3,
                                              shrinkA=0, shrinkB=0))
         # 路徑長度：①② 標在箭頭上方，③ 標在箭頭尖端右側
-        for i, (key, col, sym) in enumerate((("t1", C1, "①"), ("t2", C2, "②"))):
+        for i, (key, col, sym) in enumerate((("t2", C2, "①"), ("t1", C1, "②"))):
             if r[f"{key}_norm"] > 1e-6:
                 (sx, sy), (ex, ey) = pts[i], pts[i + 1]
                 if c == "1301" and key == "t2":
@@ -276,8 +276,8 @@ def phase2(D, out: Path, tag: str) -> None:
     b = fig.add_axes([0.72, 0.15, 0.26, 0.62])
     s = D["switch_ic"]
     lab = ["all three", "without ①", "without ②", "without ③", "no US"]
-    val = [D["ic"], s["no_identity"], s["no_factor"], s["no_residual"], s["no_us"]]
-    col = ["#8a94a3", C1, C2, C3, "#c9d1da"]
+    val = [D["ic"], s["no_factor"], s["no_identity"], s["no_residual"], s["no_us"]]
+    col = ["#8a94a3", C2, C1, C3, "#c9d1da"]
     yy = np.arange(len(val))[::-1]
     b.barh(yy, val, color=col, height=0.62)
     for y_, v in zip(yy, val):                      # 數值一律寫在零線右側，負值也不壓到左邊的標籤
