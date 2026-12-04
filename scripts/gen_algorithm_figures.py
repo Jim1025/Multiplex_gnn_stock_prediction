@@ -1,9 +1,9 @@
 """
 gen_algorithm_figures.py — 方法章節的三張演算法圖（英文，對應現行主結果 SA）
 
-    docs/figures/alg/alg1_phase1.svg   Algorithm 1  Overall SLE process
-    docs/figures/alg/alg2_phase2.svg   Algorithm 2  Overall FEC process
-    docs/figures/alg/alg3_phase3.svg   Algorithm 3  Overall CRP process
+    docs/figures/algorithms/algorithm1_phase1.svg   Algorithm 1  Overall SLE process
+    docs/figures/algorithms/algorithm2_phase2.svg   Algorithm 2  Overall FEC process
+    docs/figures/algorithms/algorithm3_phase3.svg   Algorithm 3  Overall CRP process
 
 2026-11-20 依現行設計重畫（取代 2026-08 手寫的「兩級邊」版本）。內容逐項對過程式：
     Phase 1   src/models/encoders.py（BN_F、SharedLSTM、GATEncoder、TypeProjection）、
@@ -131,12 +131,12 @@ def algorithm(path: Path, number: int, title: str, inputs: list[str], outputs: l
 
 def phase1(out: Path) -> None:
     algorithm(
-        out / "alg1_phase1.svg", 1, "Overall SLE process",
+        out / "algorithm1_phase1.svg", 1, "Overall SLE process",
         inputs=[
             "US features X₁ ∈ R^{n₁×T×F},  TW features X₂ ∈ R^{n₂×T×F}  `(T = 1, F = 1: log return)`",
-            "US graph A₁(t) = (E₁, ω₁):  |ρ_{ik}| > τ over the T_{ρ} days up to t − 1",
-            "TW same-industry neighbours N(j), fixed  `(2018Q4 industry labels)`",
-            "Shared LSTM;  GATv2 encoder GAT₁;  relational weights W₀, W_{s}, b;  projections P₁, P₂",
+            "US graph A₁(t) = (E₁, ω₁):  |ρ_{ii′}| > τ over the T_{ρ} days up to t − 1",
+            "TW same-industry neighbours N_{s}(j), fixed  `(2018Q4 industry labels)`",
+            "Shared LSTM;  GATv2 encoder GAT₁;  relational weights W₀, W_{s}, b;  projections U₁, U₂",
         ],
         outputs=["Latent states h₁ ∈ R^{n₁×d′},  h₂ ∈ R^{n₂×d′},  d′ = 32"],
         body=[
@@ -146,25 +146,25 @@ def phase1(out: Path) -> None:
             (2, "s_{ℓ,i} ← LSTM(X_{ℓ,i})[T]", "one LSTM for both markets"),
             (1, "**end for**", ""),
             (0, "**end for**", ""),
-            (0, "z₁ ← GAT₁(s₁, E₁, ω₁)", "US: correlation graph"),
+            (0, "z₁ ← GAT₁(s₁, E₁, ω₁)", "z: graph output, before projection"),
             (0, "**for each** TW node j = 1 **to** n₂ **do**", ""),
-            (1, "z_{2j} ← W₀ s_{2j} + (1 / |N(j)|) Σ_{k∈N(j)} W_{s} s_{2k} + b",
+            (1, "z_{2j} ← W₀ s_{2j} + (1 / |N_{s}(j)|) Σ_{j′∈N_{s}(j)} W_{s} s_{2j′} + b",
              "TW: self + same-industry mean (R-GCN)"),
             (0, "**end for**", ""),
-            (0, "h₁ ← LayerNorm(GELU(P₁ · z₁))", "type-specific projection"),
-            (0, "h₂ ← LayerNorm(GELU(P₂ · z₂))", ""),
+            (0, "h₁ ← LayerNorm(GELU(U₁ · z₁))", "type-specific projection"),
+            (0, "h₂ ← LayerNorm(GELU(U₂ · z₂))", ""),
             (0, "**return** h₁, h₂", ""),
         ], width=650, comment_x=372)
 
 
 def phase2(out: Path) -> None:
     algorithm(
-        out / "alg2_phase2.svg", 2, "Overall FEC process",
+        out / "algorithm2_phase2.svg", 2, "Overall FEC process",
         inputs=[
             "Latent states h₁ ∈ R^{n₁×d′},  h₂ ∈ R^{n₂×d′}",
             "Pairing p(·)  `(7 ADR pairs)`;  mask M ∈ {0,1}^{n₁×n₂},  M_{ij} = 0 iff i = p(j)",
             "Exposures α, γ ∈ R^{n₂};  residual coupling B ∈ R^{n₁×n₂};  gate params W_{g}, b_{g}",
-            "Init:  B = 0,  α_{j} ~ N(1, 0.3²),  γ_{j} ~ N(0, 0.3²)",
+            "Init:  B = 0,  α_{j} ~ Normal(1, 0.3²),  γ_{j} ~ Normal(0, 0.3²)",
         ],
         outputs=["Fused state h_{f} ∈ R^{n₂×d′};  readouts g, B_{eff}"],
         body=[
@@ -179,7 +179,7 @@ def phase2(out: Path) -> None:
             (1, "ĥ_{1j} ← id_{j} + f_{j} + r_{j}", "US-side state for TW node j"),
             (0, "**end for**", ""),
             (0, "**for each** TW node j = 1 **to** n₂ **do**", ""),
-            (1, "g_{j} ← σ(W_{g} [ĥ_{1j} ; h_{2j}] + b_{g})", "per-node, per-dimension gate"),
+            (1, "g_{j} ← sigmoid(W_{g} [ĥ_{1j} ; h_{2j}] + b_{g})", "per-node, per-dimension gate"),
             (1, "h_{f,j} ← g_{j} ⊙ ĥ_{1j} + (1 − g_{j}) ⊙ h_{2j}", "fused state"),
             (0, "**end for**", ""),
             (0, "**return** h_{f}, (g, B_{eff})", ""),
@@ -188,10 +188,10 @@ def phase2(out: Path) -> None:
 
 def phase3(out: Path) -> None:
     algorithm(
-        out / "alg3_phase3.svg", 3, "Overall CRP process",
+        out / "algorithm3_phase3.svg", 3, "Overall CRP process",
         inputs=[
             "Training days D_{tr}, validation days D_{va}  `(walk-forward, no shuffle)`",
-            "Params θ;  loss weights w_{r} = 1, w_{v} = 0.1;  patience P = 15;  E_{max} = 100",
+            "Params θ;  loss weights w_{r} = 1, w_{v} = 0.1;  patience = 15;  E_{max} = 100",
             "Head: R^{d′} → 64 → 1, ReLU, dropout 0.2",
         ],
         outputs=["θ* selected at best validation IC"],
@@ -210,8 +210,8 @@ def phase3(out: Path) -> None:
             (1, "**if** IC_{va} > best **then** best ← IC_{va};  θ* ← θ;  wait ← 0", ""),
             (1, "**else** wait ← wait + 1", ""),
             (1, "**end if**", ""),
-            (1, "**if** wait ≥ P **then break**", "early stop"),
-            (1, "update learning rate", "cosine warm restarts, T₀ = 10, ×2"),
+            (1, "**if** wait ≥ patience **then break**", "early stop"),
+            (1, "update learning rate", "cosine restarts, cycle 10 ep. ×2"),
             (0, "**end for**", ""),
             (0, "**return** θ*", ""),
         ], width=740, comment_x=520)
@@ -219,7 +219,7 @@ def phase3(out: Path) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="docs/figures/alg")
+    ap.add_argument("--out", default="docs/figures/algorithms")
     out = Path(ap.parse_args().out)
     out.mkdir(parents=True, exist_ok=True)
     for f in (phase1, phase2, phase3):
