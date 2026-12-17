@@ -46,7 +46,7 @@ def tag(ax, p, s, color, dx=0.0, dy=0.0, fs=10):
 fig, ax = plt.subplots(figsize=(8.4, 6.6))
 
 # 美股層
-us_xy = {"TSM": (0.35, 0.30), "UMC": (0.85, 0.15), "ASML": (0.30, 0.85),
+us_xy = {"TSM": (0.55, 0.30), "UMC": (0.95, 0.15), "ASX": (0.10, 0.80), "ASML": (0.60, 0.88),
          "SMH": (1.15, 0.65), "SPY": (1.75, 0.35)}
 US = {k: proj(*v, Z_US) for k, v in us_xy.items()}
 plane(ax, Z_US, "#a5d6a7", "#2e7d32", "L1: US")
@@ -55,7 +55,7 @@ for a, b in [("TSM", "UMC"), ("TSM", "ASML"), ("TSM", "SMH"), ("UMC", "SMH"), ("
 tag(ax, ((US["SMH"][0] + US["SPY"][0]) / 2, (US["SMH"][1] + US["SPY"][1]) / 2), r"$A_1(t)$", "#2e7d32", dy=0.12)
 
 # 台股層：三群
-tw_xy = {"2330": (0.30, 0.35), "2303": (0.75, 0.15), "3711": (0.55, 0.75),
+tw_xy = {"2330": (0.55, 0.30), "2303": (0.95, 0.15), "3711": (0.10, 0.75),
          "2882": (1.30, 0.30), "2891": (1.45, 0.80), "1301": (1.95, 0.45)}
 TW = {k: proj(*v, Z_TW) for k, v in tw_xy.items()}
 plane(ax, Z_TW, "#ffcc80", "#e65100", "L2: TW")
@@ -66,31 +66,21 @@ for lab, (x, y) in {"Semiconductors": (0.5, -0.02), "Financials": (1.35, -0.02),
     ax.text(p[0], p[1] - 0.02, lab, fontsize=8, color="0.25", ha="center", va="top", style="italic")
 tag(ax, ((TW["2330"][0] + TW["3711"][0]) / 2, (TW["2330"][1] + TW["3711"][1]) / 2), r"$\mathcal{N}_s(j)$", "#e65100", dx=-0.45, dy=0.05)
 
-# 市場因子節點
-F = (proj(1.05, 0.5, Z_F)[0] + 0.55, Z_F + 0.3)
-for k in US:  # 平均：美股各點 → h̄₁（淡線）
-    line(ax, US[k], F, color=BLUE, lw=0.5, alpha=0.35, zorder=2)
-for k in TW:
-    line(ax, F, TW[k], color=BLUE, lw=0.9, zorder=2)
-tag(ax, ((F[0] + TW["2891"][0]) / 2, (F[1] + TW["2891"][1]) / 2), r"$\gamma_j$", BLUE, dx=0.1)
-
 # ADR 恆等：虛線，α_j
-for u, t in [("TSM", "2330"), ("UMC", "2303")]:
+for u, t in [("TSM", "2330"), ("UMC", "2303"), ("ASX", "3711")]:
     line(ax, US[u], TW[t], color=GREEN, lw=1.8, ls=(0, (5, 3)), zorder=4)
-tag(ax, ((US["TSM"][0] + TW["2330"][0]) / 2, (US["TSM"][1] + TW["2330"][1]) / 2), r"$\alpha_j$", GREEN, dx=-0.15)
+tag(ax, ((US["TSM"][0] + TW["2330"][0]) / 2, (US["TSM"][1] + TW["2330"][1]) / 2), r"$\mathcal{P}$", GREEN, dx=-0.15)
 
-# 殘差耦合：點線，B_ij
-for u, t in [("SMH", "2330"), ("SPY", "2882")]:
-    line(ax, US[u], TW[t], color=PURPLE, lw=1.8, ls=(0, (1, 2)), zorder=4)
-m = (0.35 * US["SMH"][0] + 0.65 * TW["2330"][0], 0.35 * US["SMH"][1] + 0.65 * TW["2330"][1])
-tag(ax, m, r"$B_{ij}$", PURPLE, dx=0.16)
+# 未知的連結：灰色虛線加「?」
+for u, t in [("SMH", "2882"), ("SPY", "1301")]:
+    line(ax, US[u], TW[t], color="0.6", lw=1.3, ls=(0, (3, 3)), zorder=2)
+    m = (0.45 * US[u][0] + 0.55 * TW[t][0], 0.45 * US[u][1] + 0.55 * TW[t][1])
+    tag(ax, m, "?", "0.4", fs=12)
 
 for k, p in US.items():
     node(ax, p, k, GREEN)
 for k, p in TW.items():
     node(ax, p, k, ORANGE)
-node(ax, F, r"$\bar{h}_1$", BLUE, size=1000, fs=12)
-ax.text(F[0] + 0.22, F[1], "= mean of US states", fontsize=8.5, color=BLUE, va="center")
 
 # 時間軸
 tx = -0.55
@@ -101,10 +91,9 @@ ax.text(tx - 0.08, Z_TW + 0.2, "TW day t", ha="right", va="center", fontsize=10)
 ax.text(tx - 0.08, Z_F + 0.2, "US closes\nbefore TW opens", ha="right", va="center", fontsize=8, color="0.4")
 
 h = [plt.Line2D([], [], color=GRAY, lw=1.1, label="Intra-layer edge"),
-     plt.Line2D([], [], color=GREEN, lw=1.8, ls=(0, (5, 3)), label=r"ADR identity ($\alpha_j$)"),
-     plt.Line2D([], [], color=BLUE, lw=0.9, label=r"Common factor ($\gamma_j$)"),
-     plt.Line2D([], [], color=PURPLE, lw=1.8, ls=(0, (1, 2)), label=r"Residual coupling ($B_{ij}$)")]
-ax.legend(handles=h, loc="lower center", bbox_to_anchor=(0.5, -0.1), ncol=2, frameon=False, fontsize=9.5)
+     plt.Line2D([], [], color=GREEN, lw=1.8, ls=(0, (5, 3)), label=r"Known identity pair $\mathcal{P}$ (7; 3 shown)"),
+     plt.Line2D([], [], color="0.6", lw=1.3, ls=(0, (3, 3)), label="Unknown link (?)")]
+ax.legend(handles=h, loc="lower center", bbox_to_anchor=(0.5, -0.1), ncol=3, frameon=False, fontsize=9.5)
 ax.set_xlim(-1.6, 3.5); ax.set_ylim(-0.35, 2.75); ax.set_aspect("equal"); ax.axis("off")
 fig.tight_layout()
 OUT.mkdir(parents=True, exist_ok=True)

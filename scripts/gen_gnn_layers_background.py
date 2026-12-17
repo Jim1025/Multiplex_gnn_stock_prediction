@@ -1,4 +1,4 @@
-"""背景頁 GNN layers 的示意圖：上 = GATv2（每條邊一個注意力權重 α_ij），下 = R-GCN（每種關係一個 W_r，取鄰居平均，加自身項 W_0）。
+"""背景頁 GNN layers 的示意圖：上 = GATv2（每條邊一個注意力權重 a_ij），下 = R-GCN（每種關係一個 W_r，取鄰居平均，加自身項 W_0）。
 樣式與 multilayer_types 一致。
 
 用法：python scripts/gen_gnn_layers_background.py   # 寫 docs/figures/background/gnn_layers.{svg,png}
@@ -35,10 +35,10 @@ alpha = {"j1": 0.45, "j2": 0.30, "j3": 0.15, "j4": 0.10}
 for k, p in nbr.items():
     arrow(ax, p, c, lw=1 + 10 * alpha[k])
     mid = (np.array(p) + c) / 2
-    ax.text(mid[0], mid[1] + 0.22, f"α = {alpha[k]:.2f}", ha="center", fontsize=10, color="0.2")
+    ax.text(mid[0], mid[1] + 0.22, f"$a_{{ij}}$ = {alpha[k]:.2f}", ha="center", fontsize=10, color="0.2")
     node(ax, p, k, GREEN)
 node(ax, c, "i", ORANGE, 1200)
-ax.text(0, -1.75, "Each neighbour gets its own learned weight α_ij (softmax, sums to 1)",
+ax.text(0, -1.75, "Each neighbour gets its own learned weight $a_{ij}$ (softmax, sums to 1)",
         ha="center", fontsize=10)
 ax.set_title("(a) GATv2: attention over neighbours", fontsize=12, loc="left")
 ax.set_xlim(-2.6, 2.6); ax.set_ylim(-2.0, 1.6); ax.set_aspect("equal"); ax.axis("off")

@@ -75,7 +75,7 @@ tw = dict(z=0.0, pos={0:(0.10,0.15),1:(0.30,0.50),2:(0.50,0.15),3:(0.70,0.45),4:
           face="#ffcc80", edge="#e65100", node="#fb8c00")
 tw["intra"] = [(0,1),(1,2),(2,3),(3,4),(1,5),(5,8),(6,8),(3,7),(1,6)]
 panel(axes[1], [us, tw], [(us, tw, [(0, 1), (3, 6), (5, 7)])],
-      "(b) Multi-market graph: own nodes per market")
+      "(b) Different nodes per layer (e.g., two markets)")
 
 h = [plt.Line2D([], [], color="0.35", lw=1, label="Intra-layer edge"),
      plt.Line2D([], [], color="0.45", ls="--", lw=0.9, label="Inter-layer edge")]
