@@ -1,6 +1,6 @@
 """第三章 System model 圖：雙層圖，符號直接標在圖上。
-美股層（相關邊 A₁(t)）、台股層三群（同群邊 𝒩_s(j)），跨層三條路徑：
-ADR 恆等（α_j，虛線）、市場因子 h̄₁（γ_j，細線）、殘差耦合（B_ij，點線）；左側時間軸 US day t−1 → TW day t。
+只畫投影片文字列出的已知部分：美股層 n₁ 節點、台股層 n₂ 節點、n_p 組恆等配對 𝒫（虛線）、
+未知連結（灰色「?」）；左側時間軸 US day t−1 → TW day t。
 台股三群與第一章 Problem 頁的例子同檔（2330、2882、1301）。
 
 用法：python scripts/gen_system_model_figure.py   # 寫 docs/figures/system_model/system_model.{svg,png}
@@ -49,22 +49,13 @@ fig, ax = plt.subplots(figsize=(8.4, 6.6))
 us_xy = {"TSM": (0.55, 0.30), "UMC": (0.95, 0.15), "ASX": (0.10, 0.80), "ASML": (0.60, 0.88),
          "SMH": (1.15, 0.65), "SPY": (1.75, 0.35)}
 US = {k: proj(*v, Z_US) for k, v in us_xy.items()}
-plane(ax, Z_US, "#a5d6a7", "#2e7d32", "L1: US")
-for a, b in [("TSM", "UMC"), ("TSM", "ASML"), ("TSM", "SMH"), ("UMC", "SMH"), ("ASML", "SMH"), ("SMH", "SPY")]:
-    line(ax, US[a], US[b], color=GRAY, lw=1.1, zorder=3)
-tag(ax, ((US["SMH"][0] + US["SPY"][0]) / 2, (US["SMH"][1] + US["SPY"][1]) / 2), r"$A_1(t)$", "#2e7d32", dy=0.12)
+plane(ax, Z_US, "#a5d6a7", "#2e7d32", "US layer\n$n_1$ nodes")
 
 # 台股層：三群
 tw_xy = {"2330": (0.55, 0.30), "2303": (0.95, 0.15), "3711": (0.10, 0.75),
          "2882": (1.30, 0.30), "2891": (1.45, 0.80), "1301": (1.95, 0.45)}
 TW = {k: proj(*v, Z_TW) for k, v in tw_xy.items()}
-plane(ax, Z_TW, "#ffcc80", "#e65100", "L2: TW")
-for a, b in [("2330", "2303"), ("2330", "3711"), ("2303", "3711"), ("2882", "2891")]:
-    line(ax, TW[a], TW[b], color=GRAY, lw=1.1, zorder=3)
-for lab, (x, y) in {"Semiconductors": (0.5, -0.02), "Financials": (1.35, -0.02), "Plastics": (1.95, 0.12)}.items():
-    p = proj(x, y, Z_TW)
-    ax.text(p[0], p[1] - 0.02, lab, fontsize=8, color="0.25", ha="center", va="top", style="italic")
-tag(ax, ((TW["2330"][0] + TW["3711"][0]) / 2, (TW["2330"][1] + TW["3711"][1]) / 2), r"$\mathcal{N}_s(j)$", "#e65100", dx=-0.45, dy=0.05)
+plane(ax, Z_TW, "#ffcc80", "#e65100", "TW layer\n$n_2$ nodes")
 
 # ADR 恆等：虛線，α_j
 for u, t in [("TSM", "2330"), ("UMC", "2303"), ("ASX", "3711")]:
@@ -86,14 +77,13 @@ for k, p in TW.items():
 tx = -0.55
 ax.add_patch(FancyArrowPatch((tx, Z_US + 0.2), (tx, Z_TW + 0.2), arrowstyle="-|>", mutation_scale=16,
                              lw=2, color="0.3"))
-ax.text(tx - 0.08, Z_US + 0.2, "US day t−1", ha="right", va="center", fontsize=10)
-ax.text(tx - 0.08, Z_TW + 0.2, "TW day t", ha="right", va="center", fontsize=10)
+ax.text(tx - 0.08, Z_US + 0.2, "US day $t-1$", ha="right", va="center", fontsize=10)
+ax.text(tx - 0.08, Z_TW + 0.2, "TW day $t$", ha="right", va="center", fontsize=10)
 ax.text(tx - 0.08, Z_F + 0.2, "US closes\nbefore TW opens", ha="right", va="center", fontsize=8, color="0.4")
 
-h = [plt.Line2D([], [], color=GRAY, lw=1.1, label="Intra-layer edge"),
-     plt.Line2D([], [], color=GREEN, lw=1.8, ls=(0, (5, 3)), label=r"Known identity pair $\mathcal{P}$ (7; 3 shown)"),
-     plt.Line2D([], [], color="0.6", lw=1.3, ls=(0, (3, 3)), label="Unknown link (?)")]
-ax.legend(handles=h, loc="lower center", bbox_to_anchor=(0.5, -0.1), ncol=3, frameon=False, fontsize=9.5)
+h = [plt.Line2D([], [], color=GREEN, lw=1.8, ls=(0, (5, 3)), label=r"Known: $n_p$ identity pairs $\mathcal{P}$"),
+     plt.Line2D([], [], color="0.6", lw=1.3, ls=(0, (3, 3)), label="Unknown: US sensitivity (?)")]
+ax.legend(handles=h, loc="lower center", bbox_to_anchor=(0.5, -0.1), ncol=2, frameon=False, fontsize=9.5)
 ax.set_xlim(-1.6, 3.5); ax.set_ylim(-0.35, 2.75); ax.set_aspect("equal"); ax.axis("off")
 fig.tight_layout()
 OUT.mkdir(parents=True, exist_ok=True)
