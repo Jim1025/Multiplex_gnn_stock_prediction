@@ -252,17 +252,15 @@ def info_source(out):
     uso = _load("eval_us_only.json")["arms"]["MAGNET (US only)"]
     mgs = _load("eval_meig_10seeds.json")["settings"]
     lag = _load("eval_input_lag.json")["methods"]["MAGNET"]["2"]
-    srcs = ["TW only", "US, one day\nolder", "US only", "TW + US"]
+    srcs = ["TW only", "US only", "TW + US"]
     nan = float("nan")
     cell = {
-        (0, 0): ("MAGNET-single market", mag["tw50_smktSA"]["ic"]),
-        (1, 0): ("MAGNET", lag["ic"]),
-        (2, 0): ("MAGNET", uso["ic"]),
-        (3, 0): ("MAGNET", mag["tw50_rgcnSA"]["ic"]),
-        (0, 1): (LASSO, lasso["tw"]), (1, 1): (LASSO, lasso["lag2"]),
-        (2, 1): (LASSO, lasso["us"]), (3, 1): (LASSO, lasso["both"]),
-        (0, 2): None, (1, 2): ("MEIG [1]", mgs["lag2"]["ic"]), (2, 2): None,
-        (3, 2): ("MEIG [1]", mgs["fold1"]["ic"]),
+        # 只用台股 = 單市場版本，2026-12-17 起與 MAGNET 同色（同一個模型）
+        (0, 0): ("MAGNET", mag["tw50_smktSA"]["ic"]),
+        (1, 0): ("MAGNET", uso["ic"]),
+        (2, 0): ("MAGNET", mag["tw50_rgcnSA"]["ic"]),
+        (0, 1): (LASSO, lasso["tw"]), (1, 1): (LASSO, lasso["us"]), (2, 1): (LASSO, lasso["both"]),
+        (0, 2): None, (1, 2): None, (2, 2): ("MEIG [1]", mgs["fold1"]["ic"]),
     }
     fig, (tl, ax) = plt.subplots(2, 1, figsize=(10, 6.6), gridspec_kw=dict(height_ratios=(1.15, 3.2)))
     # ── 時間軸（台北時間）
@@ -276,8 +274,7 @@ def info_source(out):
     tl.annotate("", xy=(xs["c1"], 0.95), xytext=(xs["c0"], 0.95),
                 arrowprops=dict(arrowstyle="<->", color="#111827", lw=1.2))
     tl.text((xs["c0"] + xs["c1"]) / 2, 1.02, "Return to predict", ha="center", va="bottom", fontsize=10)
-    for x0, x1, y, col, lab in ((-2.4, xs["c0"], 0.42, STYLE["MAGNET-single market"]["color"], "TW info: priced at t−1 close"),
-                                (-2.4, -1.0, 0.18, "#9ca3af", "older US"),
+    for x0, x1, y, col, lab in ((-2.4, xs["c0"], 0.42, STYLE["MAGNET"]["color"], "TW info: priced at t−1 close"),
                                 (xs["uo"], xs["uc"], 0.42, STYLE[LASSO]["color"], "Last US session: newer")):
         tl.plot([x0, x1], [y, y], color=col, lw=5, solid_capstyle="butt")
         if y > 0.3:
@@ -303,11 +300,10 @@ def info_source(out):
     ax.set_ylim(-0.025, 0.13)
     ax.set_xlabel("Predictors: which information is used")
     ax.set_ylabel("Test IC (fold 1)")
-    _method_legend(ax, loc="upper left")
+    _method_legend(ax, names=("MAGNET", LASSO, "MEIG [1]"), loc="upper left")
     _finish(fig, ax, out / "eval_plan_info_source", None,
-            note="[24]: TW only = same-market baseline (Sec. 5.2.2), US only = main setting, TW + US = App. E, older US = Sec. 5.4 "
-                 "(US only).\nMAGNET and MEIG with older US keep the TW input and shift only the US input. "
-                 "MAGNET US only drops the TW representation before fusion.\nUS close is 05:00 in winter. Seed means (10 seeds).")
+            note="[24]: TW only = same-market baseline (Sec. 5.2.2), US only = main setting, TW + US = App. E.\n"
+                 "MAGNET TW only = single-market version; MAGNET US only drops the TW representation before fusion.\nUS close is 05:00 in winter. Seed means (10 seeds).")
 
 
 # ---------------------------------------------------------------- 議題 3：資訊時效
