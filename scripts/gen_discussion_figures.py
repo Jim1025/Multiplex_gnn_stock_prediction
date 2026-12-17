@@ -494,6 +494,37 @@ def stock_linkage(out):
 
 # ---------------------------------------------------------------- 備用頁
 
+def topk_trading(out):
+    """第四項評估：Top-k 多空交易模擬（scripts/topk_trading_eval.py；毛、無成本、第一折）。"""
+    r = _load("eval_topk_trading.json")
+    ks = r["ks"]
+    fig, axes = plt.subplots(1, 2, figsize=(12, 5), sharey=True)
+    for ax, col, ttl in ((axes[0], "r_int", "Open-to-close (tradable)"),
+                         (axes[1], "r_tot", "Close-to-close (not tradable)")):
+        for m in STYLE:
+            rows = r["methods"][m][col]
+            ys = [rows[str(k)]["sharpe"] for k in ks]
+            s = STYLE[m]
+            ax.plot(range(len(ks)), ys, color=s["color"], lw=2, marker=s["marker"], ms=6,
+                        label=m + (" (no US input)" if m == "MAGNET-single market" else ""))
+        ax.axhline(0, color="#374151", lw=0.8)
+        ax.set_xticks(range(len(ks)), [str(k) for k in ks])
+        ax.set_xlabel("k (stocks per side)")
+        ax.set_title(ttl, loc="left", fontsize=13)
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.grid(axis="y", color="#e5e7eb"); ax.set_axisbelow(True)
+    axes[0].set_ylabel("Annualized Sharpe (gross)")
+    axes[0].legend(frameon=False, loc="upper left", fontsize=10)
+    fig.suptitle("Effect of portfolio size (top-k long-short)", x=0.01, ha="left", fontsize=15, fontweight="bold")
+    fig.text(0.01, 0.01, "Long top-k / short bottom-k by prediction, equal-weight, daily rebalance, no costs. Fold 1 (246 days); "
+             "seed means (10 seeds).\nClose-to-close is the model target but the signal arrives after the TW close, "
+             "so only open-to-close can be traded.", fontsize=10, color="#6b7280", va="bottom")
+    fig.tight_layout(rect=(0, 0.08, 1, 0.95))
+    fig.savefig((out / "eval_plan_topk_trading").with_suffix("." + FMT), dpi=220 if FMT == "png" else None,
+                facecolor="white")
+    plt.close(fig)
+
+
 def ablation(out):
     # 真實數字：proposal §83.3、§83.4、scripts/sa_us_graph_eval.py（第一折 IC，種子平均 ± 種子 SD）
     arms = [("MAGNET", 0.1127, 0.0039, None),
@@ -545,7 +576,7 @@ def main():
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     for f in (overall, info_source, info_lag, info_timing, market_state, market_state_signed, stock_linkage,
-              ablation, cum_ic):
+              ablation, cum_ic, topk_trading):
         f(out)
     print(f"寫入 {out}（{FMT}）")
 
