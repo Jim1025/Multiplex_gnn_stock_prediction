@@ -344,6 +344,47 @@ def info_lag(out):
                  "Seed means (MAGNET and MEIG 10 seeds each).")
 
 
+def info_window(out):
+    """議題 3 改版：輸入視窗長度（proposal_1209 §10）。JSON 還沒產生時略過。"""
+    path = DATA / "eval_input_window.json"
+    if not path.exists():
+        print(f"略過 info_window：沒有 {path.relative_to(ROOT)}")
+        return
+    r = _load("eval_input_window.json")
+    Ts = r["windows"]
+    meth = r["methods"]
+    fig, ax = plt.subplots(figsize=(7.2, 5.6))      # 簡報左圖右文，寬度縮短
+    zorder = {"MAGNET": 5, "MAGNET-single market": 3, "MEIG [1]": 2}
+    for m, key in (("MAGNET", "MAGNET"), ("MAGNET-single market", "Single-market"), ("MEIG [1]", "MEIG [1]")):
+        s = STYLE[m]
+        ys = [meth[key][str(T)]["ic"] for T in Ts]       # 只畫種子平均，不畫標準差（使用者 12-18 指示）
+        ax.plot(Ts, ys, color=s["color"], ls=s["ls"], lw=2, marker=s["marker"], ms=6,
+                zorder=zorder[m], label=m + (" (no US input)" if key == "Single-market" else ""))
+    # [24] 原文只用前一天的美股報酬，沒有多天的輸入：不變動，畫成 T = 1 的點加水平參考線
+    s = STYLE[LASSO]
+    ax.axhline(r["lasso_T1"]["ic"], color=s["color"], ls="--", lw=1.5, zorder=1)
+    ax.plot([1], [r["lasso_T1"]["ic"]], color=s["color"], marker=s["marker"], ms=7, ls="--", lw=1.5, zorder=4,
+            label=LASSO + " (previous day only)")
+    ax.set_xticks(Ts, [f"{T}\n(default)" if T == 1 else str(T) for T in Ts])
+    ax.set_xlim(0.7, Ts[-1] + 0.3)
+    ax.set_ylim(-0.02, 0.13)
+    ax.set_xlabel("Input window length T (trading days)")
+    ax.set_ylabel("Test IC (fold 1)")
+    # 圖例放在圖的上方（標題與繪圖區之間，一列四欄），不壓到任何線；順序就是畫的順序：實驗組在前、[24] 最後。
+    # 圖寬縮短後一行放不下，括號說明換到第二行
+    h, lab = ax.get_legend_handles_labels()
+    ax.legend(h, [t.replace(" (", "\n(") for t in lab], frameon=False, ncol=4,
+              fontsize=10, loc="lower left", bbox_to_anchor=(0, 1.02), borderaxespad=0,
+              handlelength=1.6, handletextpad=0.5, columnspacing=1.0)
+    # 標題自己畫，留出圖例的高度（_finish 的標題沒有 pad）
+    ax.set_title("Effect of input window length", loc="left", fontsize=15, fontweight="bold", pad=44)
+    m20 = r["meig_main_T20"]
+    _finish(fig, ax, out / "eval_plan_input_window", None,
+            note="Seed means (10 seeds each). Graphs are unchanged; MEIG keeps its 20-day correlation\n"
+                 f"graph and feeds the last T days to its GCN and LSTM (its main setting T = 20: IC {m20['ic']:+.3f}).\n"
+                 "[24] uses only the previous day's US returns, so it is not varied.")
+
+
 def info_timing(out):
     # 議題 3 的簡報版（2026-11-26）：兩格。
     #   (a) 美股輸入落後 1–4 天，與 info_lag 同一份資料（MAGNET、MEIG 10 顆；[24] LASSO；單市場畫水平線）
@@ -575,7 +616,7 @@ def main():
     FMT = a.fmt
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    for f in (overall, info_source, info_lag, info_timing, market_state, market_state_signed, stock_linkage,
+    for f in (overall, info_source, info_lag, info_window, info_timing, market_state, market_state_signed, stock_linkage,
               ablation, cum_ic, topk_trading):
         f(out)
     print(f"寫入 {out}（{FMT}）")

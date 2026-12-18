@@ -249,6 +249,7 @@ def train(
     tw_relational_shuffle_seed: Optional[int] = None,
     us_lag:            Optional[int]   = None,
     us_only:           Optional[bool]  = None,
+    meig_input_steps:  Optional[int]   = None,
     save_every_epoch:  bool            = False,
 ) -> str:
     """
@@ -533,6 +534,15 @@ def train(
         # 只用美股（評估議題 2，proposal_1209 §7）：disable_a12 的鏡像，h_L2 在進 fusion 前歸零。
         cfg.setdefault("model", {})["us_only"] = True
         _overrides.append("us_only=True")
+    if meig_input_steps is not None:
+        # MEIG 的輸入視窗長度（評估議題 3，proposal_1209 §10）：相關圖仍用整個 T_history 窗估計，
+        # 只把最後 k 天交給 GCN 與 LSTM。只對 architecture = meig 有意義。
+        if cfg["model"].get("architecture") != "meig":
+            raise ValueError("--meig-input-steps 只能用在 architecture = meig")
+        if not 1 <= meig_input_steps <= int(cfg["model"]["lstm"]["T_history"]):
+            raise ValueError(f"--meig-input-steps 需介於 1 與 T_history 之間，當前為 {meig_input_steps}")
+        cfg["model"].setdefault("meig", {})["input_steps"] = int(meig_input_steps)
+        _overrides.append(f"meig.input_steps={meig_input_steps}")
     if _overrides:
         print(f"[cli-override] {', '.join(_overrides)}")
 
@@ -1111,6 +1121,9 @@ def _parse_args() -> argparse.Namespace:
                    help="model.tw_relational.shuffle_seed：打亂產業標籤的安慰劑（§79；須搭配 --tw-relational）")
     p.add_argument("--us-lag", type=int, default=None,
                    help="data.us_lag：美股層輸入落後幾個美股交易日（預設 1；圖、台股輸入與標籤不變，proposal_1209 §2）")
+    p.add_argument("--meig-input-steps", type=int, default=None,
+                   help="cfg.model.meig.input_steps：MEIG 只把最後 k 天交給 GCN 與 LSTM，相關圖仍用整個 "
+                        "T_history 窗估計（評估議題 3 的輸入視窗長度，proposal_1209 §10；預設不設 = 原行為）")
     p.add_argument("--us-only", action="store_true", default=None,
                    help="覆寫 cfg.model.us_only=True：h_L2 在進 fusion 前歸零，h_fused = gate ⊙ ĥ_1——"
                         "即「只用美股」（--disable-a12 的鏡像，proposal_1209 §7）。架構、參數量、計算圖不變。")
@@ -1167,6 +1180,7 @@ if __name__ == "__main__":
         tw_relational_shuffle_seed=args.tw_relational_shuffle_seed,
         us_lag=args.us_lag,
         us_only=args.us_only,
+        meig_input_steps=args.meig_input_steps,
         save_every_epoch=args.save_every_epoch,
     )
     print(f"\nDone. MLflow run_id = {run_id}")

@@ -91,6 +91,14 @@ class BaselineMEIG(nn.Module):
         gcn_hidden       = int(meig_cfg.get("gcn_hidden", 64))
         # 原文 §3.6「three parallel graph convolution layers」= 每 branch 1 層
         gcn_layers       = int(meig_cfg.get("gcn_layers", 1))
+        # input_steps（評估議題 3 的輸入視窗長度，proposal_1209 §10）：
+        #   None（預設）= 整個輸入窗（T_history 天）同時用來建相關圖與餵 GCN / LSTM，既有 run 逐位元不變。
+        #   k = 相關圖仍用整個輸入窗（T_history 天）估計，只把最後 k 天交給 GCN 與 LSTM。
+        #   原文 Tables 15–19 自己掃過輸入長度 1、3、5；圖不跟著變，才只是「換輸入長度」而不是換建圖方式。
+        steps = meig_cfg.get("input_steps")
+        if steps is not None and (int(steps) != steps or int(steps) < 1):
+            raise ValueError(f"model.meig.input_steps 需為 >= 1 的整數或 null，當前為 {steps!r}")
+        self.input_steps = None if steps is None else int(steps)
 
         # Phase 2: 三條平行 GCN branch 的權重（每層一個 Linear）
         def _branch() -> nn.ModuleList:
@@ -211,6 +219,13 @@ class BaselineMEIG(nn.Module):
         A1 = self._normalize_adj((corr > self.theta_intra) & self.intra1_mask)
         A2 = self._normalize_adj((corr > self.theta_intra) & self.intra2_mask)
         Ax = self._normalize_adj((corr > self.theta_inter) & self.inter_mask)
+
+        # 輸入視窗長度：圖已用整個窗建好，GCN / LSTM 只看最後 input_steps 天
+        if self.input_steps is not None:
+            if self.input_steps > T:
+                raise ValueError(f"model.meig.input_steps={self.input_steps} 大於輸入窗 T={T}")
+            x_all = x_all[:, -self.input_steps:]
+            T = self.input_steps
 
         # ── Phase 2: 三條平行 GCN branch（Eq. 21） ──────────────────
         Z1 = self._gcn_branch(self.gcn_intra_L1, A1, x_all)       # [B, T, 2n, H]
