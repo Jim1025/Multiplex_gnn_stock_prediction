@@ -107,9 +107,14 @@ def concept(D, out: Path) -> None:
             node(a, p, TW, r=0.026)
     a.text(0.155, 0.38, "TW 50", ha="center", fontsize=11.5, color=TW, fontweight="bold")
     a.text(0.155, 0.10, "industry groups", ha="center", fontsize=9.5, color=MUTED)
-    box(a, 0.38, 0.30, 0.25, 0.34, "shared\nnorm + LSTM\n+ graph step", fs=11)
-    arrow(a, (0.29, 0.63), (0.37, 0.52))
-    arrow(a, (0.29, 0.27), (0.37, 0.40))
+    # 三個步驟各一框，由上而下：共用正規化 → 共用 LSTM → 各市場的圖
+    box(a, 0.365, 0.60, 0.28, 0.12, "shared norm", fs=10)
+    box(a, 0.365, 0.41, 0.28, 0.12, "shared LSTM", fs=10)
+    box(a, 0.365, 0.22, 0.28, 0.12, "graph step", fs=10)
+    arrow(a, (0.505, 0.595), (0.505, 0.535))
+    arrow(a, (0.505, 0.405), (0.505, 0.345))
+    arrow(a, (0.29, 0.63), (0.37, 0.67))
+    arrow(a, (0.29, 0.27), (0.37, 0.63))
     a.add_patch(FancyBboxPatch((0.71, 0.24), 0.25, 0.46, boxstyle="round,pad=0.006,rounding_size=0.03",
                                fc="white", ec=INK, lw=1.3, zorder=3))
     rng = np.random.default_rng(3)
@@ -117,7 +122,7 @@ def concept(D, out: Path) -> None:
         pts = rng.uniform([0.74, 0.30], [0.93, 0.62], size=(9, 2))
         a.scatter(pts[:, 0], pts[:, 1], s=26, color=c, zorder=4, lw=0)
     a.text(0.835, 0.16, "one 32-d space", ha="center", fontsize=10.5, color=INK, fontweight="bold")
-    arrow(a, (0.64, 0.47), (0.70, 0.47))
+    arrow(a, (0.65, 0.28), (0.70, 0.40))
 
     # 2 Coupling：三條路徑 → ĥ₁ⱼ → 閘門與 h₂ⱼ 混合
     b = _panel(fig, 1, rects[1], "Factor-Exposure Coupling (FEC)", "Phase 2 · Factor-exposure coupling and fusion")
@@ -144,12 +149,13 @@ def concept(D, out: Path) -> None:
     b.text(hh[0] - 0.03, hh[1] - 0.005, r"$\hat h_{1j}$", ha="right", va="center", fontsize=12, color=INK)
     box(b, 0.36, 0.08, 0.18, 0.12, "gate $g_j$", fs=11.5)
     arrow(b, hh, (0.45, 0.205))
-    b.text(0.86, 0.14, r"$h_{2j}$", ha="center", va="center", fontsize=12, color=TW)
-    arrow(b, (0.82, 0.14), (0.545, 0.14), color=TW)
-    arrow(b, (0.355, 0.14), (0.19, 0.14), color=INK)
-    b.text(0.27, 0.165, r"$h_{f,j}$", ha="center", va="bottom", fontsize=11.5, color=INK)
-    node(b, (0.14, 0.14), TW, r=0.045, text="j", fs=12)
-    b.text(0.14, 0.055, "TW stock j", ha="center", va="center", fontsize=10, color=TW, fontweight="bold")
+    # 由左至右：台股自身 h₂ⱼ → 閘門 → 融合後 h_f,j → 台股 j
+    b.text(0.14, 0.14, r"$h_{2j}$", ha="center", va="center", fontsize=12, color=TW)
+    arrow(b, (0.18, 0.14), (0.355, 0.14), color=TW)
+    arrow(b, (0.545, 0.14), (0.81, 0.14), color=INK)
+    b.text(0.67, 0.165, r"$h_{f,j}$", ha="center", va="bottom", fontsize=11.5, color=INK)
+    node(b, (0.86, 0.14), TW, r=0.045, text="j", fs=12)
+    b.text(0.86, 0.055, "TW stock j", ha="center", va="center", fontsize=10, color=TW, fontweight="bold")
 
     # 3 Scoring：一個共用的預測頭 → 50 檔依 ŷ 排序
     c = _panel(fig, 2, rects[2], "Cross-Sectional Return Prediction (CRP)", "Phase 3 · Cross-sectional return prediction")
