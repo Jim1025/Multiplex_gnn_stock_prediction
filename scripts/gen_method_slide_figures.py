@@ -145,6 +145,11 @@ def concept(D, out: Path) -> None:
     for x in (0.62, 0.80):
         arrow(b, (x, 0.67), hh, color=C3, lw=1.8, ls=(0, (2, 2)), ms=10)
     b.text(0.68, 0.48, "③ B", ha="left", fontsize=12, color=C3, fontweight="bold")
+    # 先 macro 再 micro：① 用整個美股；② ③ 都是特定美股，差在連結已知（只學權重）或未知（連結本身要學）
+    for y, s, col in ((0.415, "① macro: all US stocks", C2),
+                      (0.350, "② micro: own ADR, known", C1),
+                      (0.285, "③ micro: others, learned", C3)):
+        b.text(0.56, y, s, ha="left", va="center", fontsize=9, color=col, fontweight="bold")
     node(b, hh, INK, r=0.016)
     b.text(hh[0] - 0.03, hh[1] - 0.005, r"$\hat h_{1j}$", ha="right", va="center", fontsize=12, color=INK)
     box(b, 0.36, 0.08, 0.18, 0.12, "gate $g_j$", fs=11.5)
