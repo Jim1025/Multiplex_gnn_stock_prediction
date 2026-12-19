@@ -4,10 +4,9 @@ gen_method_slide_figures.py — 方法章節投影片用的精簡插圖（2026-1
 依學長姐口試簡報的版式重做：
   concept              MAGNET concept 一頁的三個色塊（1 Encoding / 2 Coupling / 3 Scoring），每塊一張示意小圖。
                        「這個階段在做什麼」與兩點理由寫在投影片的文字框，不畫進圖裡。
-  phase{1,2,3}_key_*   每個階段一張實例圖，只留最關鍵的一點（實例日 2025-09-16，SA 種子 42）：
-                       Phase 1  兩個市場用同一個編碼器；接著各自加入鄰居
-                       Phase 2  三條路徑在每檔台股的組合不同；當天關掉一條路徑的 IC
-                       Phase 3  依 ŷ 分成五組，各組當天的平均實際報酬
+
+原本的 phase{1,2,3}_key_* 各階段實例圖已刪（2026-12-19，教授：各階段頁不放實例圖）。
+三階段合併的概念圖與完整範例改由 scripts/gen_method_phase_pages.py 產生。
 
 數字全部讀自 scripts/method_example_extract.py 寫出的 JSON，這裡只畫圖。
 完整版（各階段所有中間值）仍由 scripts/gen_method_example_figures.py 產生，可當備用頁。
@@ -183,154 +182,6 @@ def concept(D, out: Path) -> None:
     save(fig, "concept", out)
 
 
-# ═════════════════════════════════════════════════════════════════ Phase 1
-def phase1(D, out: Path, tag: str) -> None:
-    us, tw = D["us"], D["tw"]
-    fig = plt.figure(figsize=(12, 4.6))
-    a = fig.add_axes([0.07, 0.15, 0.34, 0.68])
-    a.axvline(0, color=FAINT, lw=0.9, zorder=0)
-    a.scatter([r["x_norm"] for r in tw], [r["s_norm"] for r in tw], s=34, color=TW, alpha=0.85, lw=0, label="TW (50)")
-    a.scatter([r["x_norm"] for r in us], [r["s_norm"] for r in us], s=34, color=US, alpha=0.85, lw=0, label="US (30)")
-    asml = next(r for r in us if r["ticker"] == "ASML")
-    nan = next(r for r in tw if r["code"] == "2408")
-    a.annotate(f"ASML {asml['x_raw']:+.3f}", (asml["x_norm"], asml["s_norm"]), (asml["x_norm"] - 2.9, asml["s_norm"] + 0.12),
-               fontsize=11.5, color=US, fontweight="bold", arrowprops=dict(arrowstyle="-", color=US, lw=0.8))
-    a.annotate(f"2408 {nan['x_raw']:+.3f}", (nan["x_norm"], nan["s_norm"]), (nan["x_norm"] - 3.6, nan["s_norm"] + 0.08),
-               fontsize=11.5, color=TW, fontweight="bold", arrowprops=dict(arrowstyle="-", color=TW, lw=0.8))
-    a.set_xlabel("last-day return, normalised", fontsize=12, color=MUTED)
-    a.set_ylabel("length of the LSTM state", fontsize=12, color=MUTED)
-    a.set_ylim(0, 1.6); a.tick_params(labelsize=10.5)
-    a.legend(loc="center right", fontsize=11, frameon=False)
-    a.set_title("(a) One encoder for both markets", loc="left", fontsize=14, fontweight="bold", color=INK, pad=26)
-    a.text(0, 1.035, "a bigger move gives a longer state, on the same curve for US and TW",
-           transform=a.transAxes, fontsize=11, color=MUTED)
-
-    # (b) 鄰居：美股 TSM 的注意力最大三檔、台股 2330 的同產業五檔
-    b = fig.add_axes([0.48, 0.06, 0.50, 0.77])
-    b.set_xlim(0, 2.1); b.set_ylim(0, 1.2); b.set_aspect("equal"); b.set_anchor("N"); b.axis("off")
-    tick = [r["ticker"] for r in us]
-    ti = tick.index("TSM")
-    att = {x["src"]: x["att"] for x in D["us_att"] if x["dst"] == ti and x["src"] != ti}
-    top = sorted(att, key=lambda k: -att[k])[:3]
-    cen = (0.45, 0.42)
-    ang = np.deg2rad([150, 90, 30])
-    for k, t in zip(top, ang):
-        u = np.array([np.cos(t), np.sin(t)])
-        p = (cen[0] + 0.36 * u[0], cen[1] + 0.36 * u[1])
-        b.plot([p[0], cen[0]], [p[1], cen[1]], color=US, lw=1 + 30 * att[k], zorder=2, solid_capstyle="round")
-        node(b, p, US, r=0.075, text=tick[k], fs=9)
-        b.text(cen[0] + 0.52 * u[0], cen[1] + 0.52 * u[1], f"{att[k]:.2f}", ha="center", va="center",
-               fontsize=11.5, color=US, fontweight="bold")
-    node(b, cen, "#1f5c39", r=0.09, text="TSM", fs=10.5)
-    b.text(cen[0], 0.12, f"US: attention over {len(att)} correlated\nneighbours (largest three shown)",
-           ha="center", va="center", fontsize=11, color=INK, linespacing=1.3)
-    r = next(q for q in tw if q["code"] == "2330")
-    cen2 = (1.58, 0.42)
-    peers = r["ind_nbrs"]
-    for k, (pc, t) in enumerate(zip(peers, np.deg2rad(np.linspace(160, 20, len(peers))))):
-        p = (cen2[0] + 0.40 * np.cos(t), cen2[1] + 0.40 * np.sin(t))
-        b.plot([p[0], cen2[0]], [p[1], cen2[1]], color=TW, lw=1.8, zorder=2)
-        node(b, p, TW_L, r=0.075, text=pc, fs=8.5, tc=INK, ec=TW)
-    node(b, cen2, TW, r=0.09, text="2330", fs=10.5)
-    b.text(cen2[0], 0.12, "TW: own state + mean of the\nsame-industry peers (fixed)",
-           ha="center", va="center", fontsize=11, color=INK, linespacing=1.3)
-    b.text(0.0, 1.17, "(b) Then each market adds its neighbours", fontsize=14, fontweight="bold", color=INK, va="top")
-    save(fig, f"phase1_key_{tag}", out)
-
-
-# ═════════════════════════════════════════════════════════════════ Phase 2
-def phase2(D, out: Path, tag: str) -> None:
-    tw = {r["code"]: r for r in D["tw"]}
-    fig = plt.figure(figsize=(12, 4.6))
-    ax = fig.add_axes([0.02, 0.12, 0.62, 0.70])
-    focus = ["2330", "2882", "1301"]
-    gap = 2.3
-    for k, c in enumerate(focus):
-        r = tw[c]
-        y0 = -k * gap
-        pts = [(0.0, 0.0)]
-        for key in ("t2", "t1", "t3"):            # 先 common factor（沿 h̄₁），再 ADR，再 residual
-            par, orth = r["par"][key]
-            pts.append((pts[-1][0] + par, pts[-1][1] + orth))
-        ax.plot([0, 10], [y0, y0], color=FAINT, lw=0.9, zorder=0)
-        for i, (key, col) in enumerate((("t2", C2), ("t1", C1), ("t3", C3))):
-            if r[f"{key}_norm"] > 1e-6:
-                ax.add_patch(FancyArrowPatch((pts[i][0], y0 + pts[i][1]), (pts[i + 1][0], y0 + pts[i + 1][1]),
-                                             arrowstyle="-|>", mutation_scale=15, color=col, lw=3, zorder=3,
-                                             shrinkA=0, shrinkB=0))
-        # 路徑長度：①② 標在箭頭上方，③ 標在箭頭尖端右側
-        for i, (key, col, sym) in enumerate((("t2", C2, "①"), ("t1", C1, "②"))):
-            if r[f"{key}_norm"] > 1e-6:
-                (sx, sy), (ex, ey) = pts[i], pts[i + 1]
-                if c == "1301" and key == "t2":
-                    ax.text(ex + 0.05, y0 - 0.15, f"{sym} {r[f'{key}_norm']:.2f}", ha="left", va="top",
-                            fontsize=12, color=col, fontweight="bold")
-                else:
-                    ax.text((sx + ex) / 2, y0 + (sy + ey) / 2 + 0.15, f"{sym} {r[f'{key}_norm']:.2f}",
-                            ha="center", va="bottom", fontsize=12, color=col, fontweight="bold")
-        ex, ey = pts[3]
-        ax.text(ex + 0.2, y0 + ey, f"③ {r['t3_norm']:.2f}", ha="left", va="center", fontsize=12, color=C3,
-                fontweight="bold")
-        bt = ", ".join(f"{q['us']} {q['b']:+.2f}" for q in r["B_top"][:2])
-        ax.text(10, y0 - 0.25, f"③ mostly {bt}", ha="right", va="top", fontsize=10.5, color=C3)
-        adr = f"ADR {r['adr']}, α = {r['alpha']:.2f}" if r["adr"] else "no ADR"
-        ax.text(-0.3, y0 + 0.25, f"{c} {EN[c]}", ha="right", va="bottom", fontsize=12.5, color=TW, fontweight="bold")
-        ax.text(-0.3, y0 + 0.15, f"{adr}\nγ = {r['gamma']:+.2f}", ha="right", va="top", fontsize=10.5, color=INK,
-                linespacing=1.3)
-    ax.set_xlim(-4.2, 10.4); ax.set_ylim(-2 * gap - 0.9, 2.1)
-    ax.set_aspect("equal"); ax.axis("off")
-    ax.text(-4.2, 2.1, "(a) What each TW stock receives from the US", fontsize=14, fontweight="bold", color=INK,
-            va="top")
-    ax.text(-4.2, 1.5, "→ along the common US direction;  ↑ what the common factor misses", fontsize=11,
-            color=MUTED, va="top")
-
-    b = fig.add_axes([0.72, 0.15, 0.26, 0.62])
-    s = D["switch_ic"]
-    lab = ["all three", "without ①", "without ②", "without ③", "no US"]
-    val = [D["ic"], s["no_factor"], s["no_identity"], s["no_residual"], s["no_us"]]
-    col = ["#8a94a3", C2, C1, C3, "#c9d1da"]
-    yy = np.arange(len(val))[::-1]
-    b.barh(yy, val, color=col, height=0.62)
-    for y_, v in zip(yy, val):                      # 數值一律寫在零線右側，負值也不壓到左邊的標籤
-        b.text(max(v, 0) + 0.008, y_, f"{v:+.3f}", va="center", ha="left", fontsize=11.5, color=INK,
-               fontweight="bold")
-    b.set_yticks(yy, lab, fontsize=11.5)
-    b.axvline(0, color=INK, lw=0.8)
-    b.set_xlim(-0.09, 0.37); b.tick_params(axis="x", labelsize=10)
-    b.set_xlabel("IC on this day", fontsize=11.5, color=MUTED)
-    b.set_title("(b) Switch off one path (same model)", loc="left", fontsize=14, fontweight="bold", color=INK,
-                pad=10, x=-0.35)
-    save(fig, f"phase2_key_{tag}", out)
-
-
-# ═════════════════════════════════════════════════════════════════ Phase 3
-def phase3(D, out: Path, tag: str) -> None:
-    order = sorted(D["tw"], key=lambda r: r["pred_rank"])
-    grp = [order[k * 10:(k + 1) * 10] for k in range(5)]
-    m = [100 * float(np.mean([r["y"] for r in g])) for g in grp]
-    fig = plt.figure(figsize=(7.2, 4.6))
-    a = fig.add_axes([0.13, 0.17, 0.84, 0.62])
-    x = np.arange(5)
-    a.bar(x, m, color=[TW if v >= 0 else TW_L for v in m], width=0.62, edgecolor=TW, lw=1)
-    a.axhline(0, color=INK, lw=0.8)
-    for xi, v in zip(x, m):
-        a.text(xi, v + (0.05 if v >= 0 else -0.05), f"{v:+.2f}%", ha="center", va="bottom" if v >= 0 else "top",
-               fontsize=12, color=INK, fontweight="bold")
-    a.set_xticks(x, ["1–10", "11–20", "21–30", "31–40", "41–50"], fontsize=11.5)
-    a.set_xlabel("rank by ŷ", fontsize=12, color=MUTED)
-    a.set_ylabel("mean actual return", fontsize=12, color=MUTED)
-    a.set_ylim(-0.95, 1.05); a.tick_params(axis="y", labelsize=10.5)
-    a.text(0.98, 0.96, f"IC = {D['ic']:.3f}\nRankIC = {D['rank_ic']:.3f}", transform=a.transAxes, ha="right",
-           va="top", fontsize=12.5, color=INK, fontweight="bold", linespacing=1.4)
-    top3 = ", ".join(r["code"] for r in order[:3])
-    a.text(0.02, 0.06, f"top 3 by ŷ: {top3}", transform=a.transAxes, fontsize=10.5, color=MUTED)
-    a.set_title("Rank the 50 TW stocks by ŷ, then check the day's returns", loc="left", fontsize=14,
-                fontweight="bold", color=INK, pad=24, x=-0.11)
-    a.text(-0.11, 1.05, "five groups of 10 stocks, ordered by predicted return", transform=a.transAxes,
-           fontsize=11, color=MUTED)
-    save(fig, f"phase3_key_{tag}", out)
-
-
 def main() -> None:
     global FMT
     ap = argparse.ArgumentParser()
@@ -344,9 +195,6 @@ def main() -> None:
     assert D["date"] == a.date and "switch_ic" in D, "先用 method_example_extract.py 產生含 switch_ic 的 JSON"
     out = Path(a.out)
     concept(D, out)
-    phase1(D, out, tag)
-    phase2(D, out, tag)
-    phase3(D, out, tag)
 
 
 if __name__ == "__main__":
