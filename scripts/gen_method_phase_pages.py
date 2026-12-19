@@ -179,7 +179,7 @@ def phases_concept(out: Path) -> None:
         a.barh(y, v, left=Z + 0.43, height=0.038, color=TW_L, edgecolor=TW, lw=0.8, zorder=2)
     a.plot([Z + 0.43, Z + 0.43], [0.47, 0.76], color=INK, lw=0.8)
     a.text(Z + 0.43, 0.775, r"$\hat y_j$", ha="center", va="bottom", fontsize=11, color=INK)
-    why(a, Z + 0.03, 0.855, "scores comparable across the 50 stocks", ha="left", fs=9.5)
+    why(a, Z + 0.03, 0.855, "predictions comparable across the 50 stocks", ha="left", fs=9.5)
     # 訓練：三項
     x0 = Z + 0.03
     why(a, x0, 0.428, "IC uses order\nand spacing", ha="left", fs=9.5)
@@ -300,12 +300,12 @@ def example_day(D, out: Path, tag: str) -> None:
         c.text(xi, v + (0.05 if v >= 0 else -0.05), f"{v:+.2f}", ha="center", va="bottom" if v >= 0 else "top",
                fontsize=9.5, color=INK, fontweight="bold")
     c.set_xticks(x, ["1–10", "11–20", "21–30", "31–40", "41–50"], fontsize=8.5, rotation=30)
-    c.set_xlabel("rank by ŷ", fontsize=10.5, color=MUTED)
+    c.set_xlabel("stocks by predicted ŷ, high → low", fontsize=10.5, color=MUTED)
     c.set_ylabel("mean actual return (%)", fontsize=10, color=MUTED)
     c.set_ylim(-0.95, 1.05); c.tick_params(axis="y", labelsize=9)
     c.text(0.04, 0.06, f"IC = {D['ic']:.3f}\nRankIC = {D['rank_ic']:.3f}", transform=c.transAxes, ha="left",
            va="bottom", fontsize=10, color=INK, fontweight="bold", linespacing=1.35)
-    fig.text(0.79, 0.95, "(c) Rank the 50 stocks by ŷ", fontsize=13, fontweight="bold", color=INK, va="top")
+    fig.text(0.79, 0.95, "(c) Predicted vs. actual returns", fontsize=13, fontweight="bold", color=INK, va="top")
     fig.text(0.79, 0.885, "five groups of 10, actual return on 9/16", fontsize=10, color=MUTED, va="top")
     base.save(fig, f"example_day_{tag}", out)
 
