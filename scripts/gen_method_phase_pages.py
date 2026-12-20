@@ -2,8 +2,11 @@
 gen_method_phase_pages.py — 方法章節逐階段頁與完整範例的插圖（2026-12-19）
 
 教授意見：各階段頁不放實例圖，三個階段講完後放一個完整範例；多用圖、少用字。
-所以分成兩類圖：
+所以分成三類圖：
 
+  method_why_what_how
+      MAGNET concept 頁用：每一列由左至右「為什麼（觀察）→ 需要什麼 → MAGNET 哪一階段怎麼做」，
+      第二列對應 Problem 頁的 P1–P3（教授 12-08：先講 why，再講要做什麼、怎麼做）。
   method_phases_concept
       三個階段合併成一張，由左至右；每一步上方寫「為什麼」，圖本身是「做什麼」。不含實例數字。
   example_day_<YYYYMMDD>
@@ -47,6 +50,129 @@ def canvas(figsize):
     w = figsize[0] / figsize[1]
     ax.set_xlim(0, w); ax.set_ylim(0, 1); ax.set_aspect("equal"); ax.axis("off")
     return fig, ax, w
+
+
+# ═════════════════════════════════════════════════════════════ 方法的邏輯：為什麼 → 需要什麼 → 怎麼做
+def method_logic(out: Path) -> None:
+    """MAGNET concept 頁用：每一列由左至右讀「因為看到什麼 → 所以需要什麼 → MAGNET 哪一階段怎麼做」。
+
+    第二列直接對應 Problem 頁的 P1–P3；第一、三列是讓第二列能運作、能被評估的前提與出口。
+    第一列的寬窄依實際資料：2019–2025 日報酬標準差中位數，美股 30 檔 2.4%、台股 50 檔 1.6%。
+    """
+    # proposal_1223 第 15 頁：標題、副標與 Problem 句已在投影片上，圖只放三列，尺寸配合 Problem 句下方的空間
+    fig, a, W = canvas((12.9, 5.5))
+    cols = ((0.45, "Why: what we observe", WHY), (1.25, "What we need", INK), (1.965, "How: MAGNET", INK))
+    for x, s, c in cols:
+        a.text(x, 0.955, s, ha="center", va="center", fontsize=12, color=c, fontweight="bold",
+               style="italic" if c == WHY else "normal")
+    rows = ((0.65, 0.91), (0.33, 0.63), (0.01, 0.31))
+    for k, (y0, y1) in enumerate(rows):
+        a.add_patch(FancyBboxPatch((0.01, y0), W - 0.02, y1 - y0, boxstyle="round,pad=0.004,rounding_size=0.02",
+                                   fc=PANEL[k][0], ec="none", zorder=0))
+        ym = (y0 + y1) / 2
+        arrow(a, (0.865, ym), (0.915, ym), color=MUTED, lw=2, ms=13)
+        arrow(a, (1.565, ym), (1.615, ym), color=MUTED, lw=2, ms=13)
+
+    def body(x, y, s, fs=10.5, c=INK):
+        a.text(x, y, s, ha="left", va="center", fontsize=fs, color=c, linespacing=1.35)
+
+    def chip(k, y0, y1, name, lines):
+        x0, x1 = 1.625, W - 0.025
+        a.add_patch(FancyBboxPatch((x0, y0 + 0.02), x1 - x0, y1 - y0 - 0.04,
+                                   boxstyle="round,pad=0.004,rounding_size=0.02", fc="white", ec=PANEL[k][1],
+                                   lw=1.6, zorder=2))
+        a.add_patch(FancyBboxPatch((x0, y0 + 0.02), 0.045, y1 - y0 - 0.04, boxstyle="square,pad=0",
+                                   fc=PANEL[k][1], ec="none", zorder=3))
+        a.text(x0 + 0.0225, (y0 + y1) / 2, str(k + 1), ha="center", va="center", fontsize=17, color="white",
+               fontweight="bold", zorder=4)
+        a.text(x0 + 0.065, y1 - 0.06, name, ha="left", va="center", fontsize=9.5, color=INK, fontweight="bold",
+               zorder=4)
+        a.text(x0 + 0.065, (y0 + y1) / 2 - 0.025, lines, ha="left", va="center", fontsize=10, color=INK,
+               linespacing=1.4, zorder=4)
+
+    # ── 列 1：兩市場刻度不同、各自有相關股 → 同一空間的狀態 → SLE
+    y0, y1 = rows[0]; ym = (y0 + y1) / 2
+    gx = np.linspace(-1, 1, 80)
+    base_y = y0 + 0.04
+    for sd, col, lab, lx in ((0.42, US, "US", 0.06), (0.27, TW, "TW", 0.215)):
+        yy = base_y + 0.15 * np.exp(-gx ** 2 / (2 * sd ** 2)) * (0.27 / sd) ** 0.9 * 0.55
+        a.fill_between(0.145 + 0.12 * gx, base_y, yy, color=col, alpha=0.18, lw=0, zorder=2)
+        a.plot(0.145 + 0.12 * gx, yy, color=col, lw=1.4, zorder=3)
+    a.plot([0.025, 0.265], [base_y, base_y], color=MUTED, lw=0.8, zorder=3)
+    a.text(0.145, base_y + 0.095, "TW", ha="center", va="bottom", fontsize=10, color=TW, fontweight="bold")
+    a.text(0.045, base_y + 0.03, "US", ha="center", va="bottom", fontsize=10, color=US, fontweight="bold")
+    body(0.29, ym, "US and TW returns differ in scale\n(daily sd 2.4% vs. 1.6%);\nstocks move with related stocks")
+    box(a, 0.935, y0 + 0.035, 0.15, y1 - y0 - 0.07, "", fc="white")
+    rng = np.random.default_rng(5)
+    for c in (US, TW):
+        p = rng.uniform([0.95, y0 + 0.055], [1.07, y1 - 0.055], size=(6, 2))
+        a.scatter(p[:, 0], p[:, 1], s=18, color=c, lw=0, zorder=5)
+    body(1.105, ym, "one comparable state\nper stock")
+    chip(0, y0, y1, "SLE: Shared Latent Encoding", "shared norm + one LSTM;\nUS GATv2, TW R-GCN")
+
+    # ── 列 2：P1–P3 → 三條路徑 → FEC
+    y0, y1 = rows[1]; ym = (y0 + y1) / 2
+    ux = np.linspace(0.04, 0.25, 6); tx = np.linspace(0.04, 0.25, 7)
+    uy, ty = y1 - 0.055, y0 + 0.05
+    a.add_patch(FancyBboxPatch((0.03, uy - 0.02), 0.23, 0.04, boxstyle="round,pad=0.002,rounding_size=0.015",
+                               fc=C2, alpha=0.18, ec="none", zorder=1))
+    for x, w in zip(tx, [3.2, 1.0, 2.2, 0.5, 1.6, 2.8, 0.8]):          # 大盤：每檔線寬不同
+        a.plot([x, x], [uy - 0.02, ty + 0.015], color=C2, lw=w, alpha=0.55, zorder=2)
+    a.plot([ux[2], tx[2]], [uy, ty], color=C1, lw=2.6, zorder=3)        # 已知配對
+    for (i, j) in ((4, 5), (0, 3)):                                     # 未知連結
+        a.plot([ux[i], tx[j]], [uy, ty], color=C3, lw=1.4, ls=(0, (2, 2)), zorder=3)
+        a.text(ux[i] + (tx[j] - ux[i]) * 0.35 + 0.022, uy + (ty - uy) * 0.35, "?", ha="left", va="center",
+               fontsize=11, color=C3,
+               fontweight="bold")
+    for x in ux:
+        node(a, (x, uy), US, r=0.014)
+    for x in tx:
+        node(a, (x, ty), TW, r=0.014)
+    a.text(0.275, uy, "US", ha="left", va="center", fontsize=9.5, color=US, fontweight="bold")
+    a.text(0.275, ty, "TW", ha="left", va="center", fontsize=9.5, color=TW, fontweight="bold")
+    body(0.33, ym + 0.065, "P1  the US market moves every TW\n      stock by a different amount", c=C2)
+    body(0.33, ym - 0.015, "P2  7 TW stocks have an ADR", c=C1)
+    body(0.33, ym - 0.075, "P3  other US–TW links unknown", c=C3)
+    # 需要：三條路徑匯入 j
+    j = (1.075, ym - 0.005)
+    for (sx_, sy_), col, ls in (((0.965, ym + 0.085), C2, "-"), ((0.965, ym - 0.005), C1, "-"),
+                                ((0.965, ym - 0.095), C3, (0, (2, 2)))):
+        a.add_patch(FancyArrowPatch((sx_, sy_), (j[0] - 0.02, j[1] + (sy_ - j[1]) * 0.15), arrowstyle="-|>",
+                                    mutation_scale=11, color=col, lw=2, ls=ls, shrinkA=0, shrinkB=0, zorder=3))
+    for (yy_, s, col) in ((ym + 0.085, "①", C2), (ym - 0.005, "②", C1), (ym - 0.095, "③", C3)):
+        a.text(0.958, yy_, s, ha="right", va="center", fontsize=11, color=col, fontweight="bold")
+    node(a, j, TW, r=0.02, text="j", fs=10)
+    body(1.105, ym, "① each stock's share of the US move\n② the 7 known pairs\n"
+         "③ learned links on what ① leaves\n+ weigh against own TW state", fs=10)
+    chip(1, y0, y1, "FEC: Factor-Exposure Coupling",
+         r"①$\,\gamma_j\,\bar h_1$ + ②$\,\alpha_j\,h_{1,p(j)}$ + ③$\,\sum_i B_{ij}(h_{1i}-\bar h_1)$"
+         "\n" r"a gate $g_j$ mixes in the TW state $h_{2j}$")
+
+    # ── 列 3：目標是每天 50 檔、日 IC → 同一尺度的預測 → CRP
+    y0, y1 = rows[2]; ym = (y0 + y1) / 2
+    vals = np.array([0.6, -0.3, 1.0, 0.2, -0.8, 0.4, -0.1, 0.7, -0.5, 0.1])
+    bx = 0.04 + np.arange(10) * 0.022
+    a.bar(bx, vals * 0.07, bottom=ym - 0.005, width=0.015, color=TW_L, edgecolor=TW, lw=0.8, zorder=2)
+    a.plot([0.025, 0.255], [ym - 0.005, ym - 0.005], color=MUTED, lw=0.8, zorder=3)
+    a.text(0.15, y1 - 0.04, "day t, 50 TW stocks", ha="center", va="center", fontsize=9.5, color=TW,
+           fontweight="bold")
+    body(0.29, ym, "Goal: predict 50 TW stocks each day,\njudged by daily IC\n"
+         "(relative size and spacing)")
+    # 需要：同一尺度的預測與實際報酬的散布
+    rng = np.random.default_rng(11)
+    px = rng.normal(0, 1, 22); py = 0.45 * px + rng.normal(0, 0.8, 22)
+    sxp = lambda v: 1.01 + 0.06 * v / 2.2
+    syp = lambda v: ym + 0.09 * v / 2.4
+    a.add_patch(FancyBboxPatch((0.935, y0 + 0.035), 0.15, y1 - y0 - 0.07, boxstyle="square,pad=0", fc="white",
+                               ec=INK, lw=0.9, zorder=2))
+    a.scatter(sxp(px), syp(py), s=10, color=TW, lw=0, zorder=3)
+    xl = np.array([-2.2, 2.2])
+    a.plot(sxp(xl), syp(0.45 * xl), color=INK, lw=1.1, ls=(0, (3, 2)), zorder=4)
+    a.text(1.01, y0 + 0.022, "predicted ŷ", ha="center", va="top", fontsize=8, color=MUTED)
+    body(1.105, ym, "all 50 predictions\non one scale")
+    chip(2, y0, y1, "CRP: Cross-Sectional Return Prediction",
+         "one shared head;\nMSE + RankNet + variance;\nselect by validation IC")
+    base.save(fig, "method_why_what_how", out)
 
 
 # ═════════════════════════════════════════════════════════════ 三階段合併概念圖
@@ -321,6 +447,7 @@ def main() -> None:
     D = json.loads((ROOT / "docs" / "figures" / "data" / f"method_example_{tag}.json").read_text())
     assert D["date"] == a.date and "switch_ic" in D, "先用 method_example_extract.py 產生含 switch_ic 的 JSON"
     out = Path(a.out)
+    method_logic(out)
     phases_concept(out)
     example_day(D, out, tag)
 
