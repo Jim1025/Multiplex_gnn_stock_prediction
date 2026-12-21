@@ -6,9 +6,9 @@
   <line x1="20" y1="56" x2="550" y2="56" stroke="#000" stroke-width="1"/>
   <text x="24" y="84" font-size="15" font-weight="bold">Input:</text>
   <text x="98" y="84" font-size="15" font-style="italic">Latent states h<tspan baseline-shift="sub" font-size="10">1</tspan> ∈ R<tspan baseline-shift="super" font-size="10">n₁×d′</tspan>,  h<tspan baseline-shift="sub" font-size="10">2</tspan> ∈ R<tspan baseline-shift="super" font-size="10">n₂×d′</tspan></text>
-  <text x="98" y="107" font-size="15" font-style="italic">Pairing p(·)  <tspan font-style="normal">(7 ADR pairs)</tspan>;  mask M ∈ {0,1}<tspan baseline-shift="super" font-size="10">n₁×n₂</tspan>,  M<tspan baseline-shift="sub" font-size="10">ij</tspan> = 0 iff i = p(j)</text>
+  <text x="98" y="107" font-size="15" font-style="italic">Pairing p(·)  <tspan font-style="normal">(n<tspan baseline-shift="sub" font-size="10">p</tspan> ADR pairs)</tspan>;  mask M ∈ {0,1}<tspan baseline-shift="super" font-size="10">n₁×n₂</tspan>,  M<tspan baseline-shift="sub" font-size="10">ij</tspan> = 0 iff i = p(j)</text>
   <text x="98" y="130" font-size="15" font-style="italic">Exposures α, γ ∈ R<tspan baseline-shift="super" font-size="10">n₂</tspan>;  residual coupling B ∈ R<tspan baseline-shift="super" font-size="10">n₁×n₂</tspan>;  gate params W<tspan baseline-shift="sub" font-size="10">g</tspan>, b<tspan baseline-shift="sub" font-size="10">g</tspan></text>
-  <text x="98" y="153" font-size="15" font-style="italic">Init:  B = 0,  α<tspan baseline-shift="sub" font-size="10">j</tspan> ~ Normal(1, 0.3²),  γ<tspan baseline-shift="sub" font-size="10">j</tspan> ~ Normal(0, 0.3²)</text>
+  <text x="98" y="153" font-size="15" font-style="italic">Init:  B = 0,  α<tspan baseline-shift="sub" font-size="10">j</tspan> ~ Normal(1, σ<tspan baseline-shift="sub" font-size="10">0</tspan>²),  γ<tspan baseline-shift="sub" font-size="10">j</tspan> ~ Normal(0, σ<tspan baseline-shift="sub" font-size="10">0</tspan>²)</text>
   <text x="24" y="181" font-size="15" font-weight="bold">Output:</text>
   <text x="98" y="181" font-size="15" font-style="italic">Fused state h<tspan baseline-shift="sub" font-size="10">f</tspan> ∈ R<tspan baseline-shift="super" font-size="10">n₂×d′</tspan>;  readouts g, B<tspan baseline-shift="sub" font-size="10">eff</tspan></text>
   <line x1="20" y1="197" x2="550" y2="197" stroke="#000" stroke-width="1"/>

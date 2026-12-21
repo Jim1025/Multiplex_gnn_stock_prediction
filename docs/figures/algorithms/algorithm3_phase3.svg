@@ -6,8 +6,8 @@
   <line x1="20" y1="56" x2="720" y2="56" stroke="#000" stroke-width="1"/>
   <text x="24" y="84" font-size="15" font-weight="bold">Input:</text>
   <text x="98" y="84" font-size="15" font-style="italic">Training days D<tspan baseline-shift="sub" font-size="10">tr</tspan>, validation days D<tspan baseline-shift="sub" font-size="10">va</tspan>  <tspan font-style="normal">(walk-forward, no shuffle)</tspan></text>
-  <text x="98" y="107" font-size="15" font-style="italic">Params θ;  loss weights w<tspan baseline-shift="sub" font-size="10">r</tspan> = 1, w<tspan baseline-shift="sub" font-size="10">v</tspan> = 0.1;  patience = 15;  E<tspan baseline-shift="sub" font-size="10">max</tspan> = 100</text>
-  <text x="98" y="130" font-size="15" font-style="italic">Head: R<tspan baseline-shift="super" font-size="10">d′</tspan> → 64 → 1, ReLU, dropout 0.2</text>
+  <text x="98" y="107" font-size="15" font-style="italic">Params θ;  loss weights w<tspan baseline-shift="sub" font-size="10">r</tspan>, w<tspan baseline-shift="sub" font-size="10">v</tspan>;  patience P;  max epochs E<tspan baseline-shift="sub" font-size="10">max</tspan></text>
+  <text x="98" y="130" font-size="15" font-style="italic">Head: R<tspan baseline-shift="super" font-size="10">d′</tspan> → H<tspan baseline-shift="sub" font-size="10">c</tspan> → 1, ReLU, dropout p<tspan baseline-shift="sub" font-size="10">d</tspan></text>
   <text x="24" y="158" font-size="15" font-weight="bold">Output:</text>
   <text x="98" y="158" font-size="15" font-style="italic">θ* selected at best validation IC</text>
   <line x1="20" y1="174" x2="720" y2="174" stroke="#000" stroke-width="1"/>
@@ -17,7 +17,7 @@
   <text x="60" y="224" font-size="15" font-style="italic"><tspan font-style="normal" font-weight="bold">for</tspan> epoch = 1 <tspan font-style="normal" font-weight="bold">to</tspan> E<tspan baseline-shift="sub" font-size="10">max</tspan> <tspan font-style="normal" font-weight="bold">do</tspan></text>
   <text x="50" y="248" font-size="15" text-anchor="end">3:</text>
   <text x="82" y="248" font-size="15" font-style="italic"><tspan font-style="normal" font-weight="bold">for each</tspan> day-batch D<tspan baseline-shift="sub" font-size="10">b</tspan> ⊂ D<tspan baseline-shift="sub" font-size="10">tr</tspan>, in time order <tspan font-style="normal" font-weight="bold">do</tspan></text>
-  <text x="520" y="248" font-size="13" fill="#1f4e8c">&#9655; 32 days per batch</text>
+  <text x="520" y="248" font-size="13" fill="#1f4e8c">&#9655; N<tspan baseline-shift="sub" font-size="10">b</tspan> days per batch</text>
   <text x="50" y="272" font-size="15" text-anchor="end">4:</text>
   <text x="104" y="272" font-size="15" font-style="italic">ŷ(t) ← Head(Phase2(Phase1(t))),  for all t ∈ D<tspan baseline-shift="sub" font-size="10">b</tspan></text>
   <text x="50" y="296" font-size="15" text-anchor="end">5:</text>
@@ -32,7 +32,7 @@
   <text x="104" y="368" font-size="15" font-style="italic">L ← L<tspan baseline-shift="sub" font-size="10">MSE</tspan> + w<tspan baseline-shift="sub" font-size="10">r</tspan> · L<tspan baseline-shift="sub" font-size="10">rank</tspan> + w<tspan baseline-shift="sub" font-size="10">v</tspan> · L<tspan baseline-shift="sub" font-size="10">var</tspan></text>
   <text x="50" y="392" font-size="15" text-anchor="end">9:</text>
   <text x="104" y="392" font-size="15" font-style="italic">θ ← AdamW step on ∇<tspan baseline-shift="sub" font-size="10">θ</tspan> L</text>
-  <text x="520" y="392" font-size="13" fill="#1f4e8c">&#9655; lr 10⁻³, weight decay 10⁻³, clip 1</text>
+  <text x="520" y="392" font-size="13" fill="#1f4e8c">&#9655; learning rate η, weight decay λ, clip c</text>
   <text x="50" y="416" font-size="15" text-anchor="end">10:</text>
   <text x="82" y="416" font-size="15" font-style="italic"><tspan font-style="normal" font-weight="bold">end for</tspan></text>
   <text x="50" y="440" font-size="15" text-anchor="end">11:</text>
@@ -44,11 +44,11 @@
   <text x="50" y="512" font-size="15" text-anchor="end">14:</text>
   <text x="82" y="512" font-size="15" font-style="italic"><tspan font-style="normal" font-weight="bold">end if</tspan></text>
   <text x="50" y="536" font-size="15" text-anchor="end">15:</text>
-  <text x="82" y="536" font-size="15" font-style="italic"><tspan font-style="normal" font-weight="bold">if</tspan> wait ≥ patience <tspan font-style="normal" font-weight="bold">then break</tspan></text>
+  <text x="82" y="536" font-size="15" font-style="italic"><tspan font-style="normal" font-weight="bold">if</tspan> wait ≥ P <tspan font-style="normal" font-weight="bold">then break</tspan></text>
   <text x="520" y="536" font-size="13" fill="#1f4e8c">&#9655; early stop</text>
   <text x="50" y="560" font-size="15" text-anchor="end">16:</text>
   <text x="82" y="560" font-size="15" font-style="italic">update learning rate</text>
-  <text x="520" y="560" font-size="13" fill="#1f4e8c">&#9655; cosine restarts, cycle 10 ep. ×2</text>
+  <text x="520" y="560" font-size="13" fill="#1f4e8c">&#9655; cosine restarts, cycle C, doubling</text>
   <text x="50" y="584" font-size="15" text-anchor="end">17:</text>
   <text x="60" y="584" font-size="15" font-style="italic"><tspan font-style="normal" font-weight="bold">end for</tspan></text>
   <text x="50" y="608" font-size="15" text-anchor="end">18:</text>
