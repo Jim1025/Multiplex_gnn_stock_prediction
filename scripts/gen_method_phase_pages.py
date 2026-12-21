@@ -108,7 +108,7 @@ def method_logic(out: Path) -> None:
         p = rng.uniform([0.95, y0 + 0.055], [1.07, y1 - 0.055], size=(6, 2))
         a.scatter(p[:, 0], p[:, 1], s=18, color=c, lw=0, zorder=5)
     body(1.105, ym, "one comparable state\nper stock")
-    chip(0, y0, y1, "SLE: Shared Latent Encoding", "shared norm + one LSTM;\nUS GATv2, TW R-GCN")
+    chip(0, y0, y1, "SLE: Shared Latent Encoding", "BatchNorm + one LSTM;\nUS GATv2, TW R-GCN")
 
     # ── 列 2：P1–P3 → 三條路徑 → FEC
     y0, y1 = rows[1]; ym = (y0 + y1) / 2
@@ -171,7 +171,7 @@ def method_logic(out: Path) -> None:
     a.text(1.01, y0 + 0.022, "predicted ŷ", ha="center", va="top", fontsize=8, color=MUTED)
     body(1.105, ym, "all 50 predictions\non one scale")
     chip(2, y0, y1, "CRP: Cross-Sectional Return Prediction",
-         "one shared head;\nMSE + RankNet + variance;\nselect by validation IC")
+         "one shared head;\nloss: MSE + RankNet + variance;\nselect by validation IC")
     base.save(fig, "method_why_what_how", out)
 
 
@@ -205,7 +205,7 @@ def phases_concept(out: Path) -> None:
                fontweight="bold")
     a.text(0.09, 0.17, "returns,\ndifferent scales", ha="center", va="center", fontsize=9, color=MUTED,
            linespacing=1.2)
-    box(a, 0.20, 0.40, 0.17, 0.16, "shared norm\n+ one LSTM", fs=10.5)
+    box(a, 0.20, 0.40, 0.17, 0.16, "BatchNorm\n+ one LSTM", fs=10.5)
     a.text(0.285, 0.375, "same weights,\nboth markets", ha="center", va="top", fontsize=9, color=MUTED,
            linespacing=1.2)
     arrow(a, (0.16, 0.66), (0.198, 0.53), color=US, lw=1.8, ms=11)
