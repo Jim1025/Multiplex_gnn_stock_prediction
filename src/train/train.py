@@ -230,6 +230,7 @@ def train(
     input_norm:        Optional[str]   = None,
     input_norm_scope:  Optional[str]   = None,
     beta_layer:        Optional[bool]  = None,
+    beta_identity_demean: Optional[str] = None,
     beta_init_std:     Optional[float] = None,
     beta_ablate:       Optional[str]   = None,
     graph_ablate:      Optional[str]   = None,
@@ -383,6 +384,16 @@ def train(
         cfg.setdefault("model", {}).setdefault("weak_links", {})["beta_layer"] = \
             bool(beta_layer)
         _overrides.append(f"beta_layer={beta_layer}")
+    if beta_identity_demean is not None:
+        wl = cfg.setdefault("model", {}).setdefault("weak_links", {})
+        if not wl.get("beta_layer", False):
+            raise ValueError("--beta-identity-demean 需要 model.weak_links.beta_layer = true")
+        if beta_identity_demean not in ("plain", "matched"):
+            raise ValueError(f"--beta-identity-demean 需為 plain 或 matched，當前為 {beta_identity_demean!r}")
+        wl["beta_identity_demean"] = True
+        if beta_identity_demean == "matched":
+            wl["beta_demean_matched_init"] = True
+        _overrides.append(f"beta_identity_demean={beta_identity_demean}")
     if beta_init_std is not None:
         cfg.setdefault("model", {}).setdefault("weak_links", {})["beta_init_std"] = \
             float(beta_init_std)
@@ -1049,6 +1060,10 @@ def _parse_args() -> argparse.Namespace:
                    help="開啟 model.weak_links.beta_layer（階段 P1）。每檔台股一個"
                         "可學的 ADR 權重 alpha_j 與市場因子暴露 gamma_j，候選邊改吃"
                         "殘差。目標是 rank-1 beta 模型的 +0.0738。")
+    p.add_argument("--beta-identity-demean", choices=["plain", "matched"], default=None,
+                   help="model.weak_links.beta_identity_demean = true：ADR 項改成 α_j·(h₁_p(j) − h̄₁)，"
+                        "比照殘差項扣掉共同成分（proposal_1209 §11；預設不設 = 原行為）。plain = 只改式子；"
+                        "matched = 另把配對股的 γ 初始值加上 α（beta_demean_matched_init），第 0 步與原式相同")
     p.add_argument("--graph-ablate", type=str, default=None,
                    choices=["none", "empty_l1", "empty_l2", "empty_both",
                             "rand_l1", "rand_l2", "rand_both"],
@@ -1157,6 +1172,7 @@ if __name__ == "__main__":
         input_norm=args.input_norm,
         input_norm_scope=args.input_norm_scope,
         beta_layer=args.beta_layer,
+        beta_identity_demean=args.beta_identity_demean,
         beta_init_std=args.beta_init_std,
         beta_ablate=args.beta_ablate,
         graph_ablate=args.graph_ablate,

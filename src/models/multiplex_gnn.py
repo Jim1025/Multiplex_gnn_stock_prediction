@@ -351,6 +351,15 @@ class MAGNET(nn.Module):
             self.beta_use_identity = bool(weak_cfg.get("beta_use_identity", True))
             self.beta_use_factor = bool(weak_cfg.get("beta_use_factor", True))
             self.beta_use_residual = bool(weak_cfg.get("beta_use_residual", True))
+            # ADR 項也扣掉 h̄₁（proposal_1209 §11）：α_j·(h₁_p(j) − h̄₁)，只作用在 7 檔配對股。
+            # 函數族不變（γ′_j = γ_j + α_j），只換座標。預設 false，既有 run 逐位元不變。
+            self.beta_identity_demean = bool(weak_cfg.get("beta_identity_demean", False))
+            if self.beta_identity_demean and not self.beta_use_identity:
+                raise ValueError("beta_identity_demean 需要 beta_use_identity = true")
+            # 對齊起點：配對股的 γ 初始值加上 α，使訓練第 0 步的函數與原式相同（不消耗隨機數）
+            matched = bool(weak_cfg.get("beta_demean_matched_init", False))
+            if matched and not self.beta_identity_demean:
+                raise ValueError("beta_demean_matched_init 需要 beta_identity_demean = true")
             if not any((self.beta_use_identity, self.beta_use_factor,
                         self.beta_use_residual)):
                 raise ValueError("beta 層的三項不可同時關閉")
@@ -381,6 +390,11 @@ class MAGNET(nn.Module):
                 w = torch.randn(k, u.n_l1) * (std / u.n_l1)
                 w[0] = 1.0 / u.n_l1
                 self.beta_factor_w = nn.Parameter(w)
+            if matched:
+                if self.beta_n_factors != 1:
+                    raise ValueError("beta_demean_matched_init 只支援 beta_n_factors = 1")
+                with torch.no_grad():
+                    self.beta_gamma += self.beta_alpha * self.has_pair.to(self.beta_alpha.dtype)
             if b_std > 0:
                 with torch.no_grad():
                     if self.beta_rank > 0:
@@ -961,6 +975,8 @@ class MAGNET(nn.Module):
         hbar = h_L1.mean(dim=1, keepdim=True)                      # [B, 1, d']
         out = torch.zeros_like(ident)
         if self.beta_use_identity:                                 # ①
+            if self.beta_identity_demean:                          # 沒有配對的股票維持零向量
+                ident = ident - hbar * self.has_pair.view(1, -1, 1).to(ident.dtype)
             out = out + ident * self.beta_alpha.view(1, -1, 1)
         if self.beta_use_factor:                                   # ②
             if self.beta_n_factors == 1:
